@@ -124,6 +124,13 @@ jobs:
         # a single command over the tagged tree, and it is the only place the tag
         # is compared with the version.
         run: node scripts/verify-release-version.mjs --tag "$TAG"
+      - name: Verify the version bump matches the changes
+        # release-please is configured with `versioning: default`, so a fix is a
+        # patch and a feature is a minor. This is the independent release gate:
+        # it compares the tag with the previous release tag and the commit range,
+        # and rejects a patch release containing a `feat:` or a minor release
+        # with no feature evidence.
+        run: node scripts/verify-version-bump.mjs --tag "$TAG"
 
       - name: Validate generated documentation against the contracts
         run: npm run docs:check

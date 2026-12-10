@@ -111,6 +111,9 @@ jobs:
       - name: Verify that every action is pinned to a commit
         if: needs.changes.outputs.code == 'true' || needs.changes.outputs.workflows == 'true'
         run: npm run verify:actions
+      - name: Verify the release version policy self-test
+        if: needs.changes.outputs.code == 'true' || needs.changes.outputs.workflows == 'true'
+        run: node scripts/verify-version-bump.mjs --self-test
       # The same pair of lanes, for the same reason: the rule is about this file
       # and the checker lives under `scripts/`. This is the step that would have
       # failed on the documentation-only push whose `test` job downloaded an

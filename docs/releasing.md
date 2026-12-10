@@ -18,6 +18,23 @@ The trusted-publisher entry is not attached yet, so `publish.yml` has not been
 dispatched and the workflow half of the path below is still unobserved — see
 [Publishing the tag](#publishing-the-tag).
 
+## Version policy {#version-policy}
+
+`release-please-config.json` uses `versioning: "default"`, not `always-bump-minor`. The
+version number describes the kind of change, not how many commits accumulated:
+
+| Bump                        | Required evidence                                                 | Examples                                                 |
+| --------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------- |
+| patch (`0.10.0` → `0.10.1`) | `fix:`, `perf:`, `docs:`, `refactor:`, `test:`, `ci:`; no `feat:` | a compatibility repair, a faster path, a corrected guide |
+| minor (`0.10.x` → `0.11.0`) | at least one `feat:` (or breaking evidence)                       | a new tool, template or public capability                |
+| major (`0.x` → `1.0.0`)     | `feat!:` or `BREAKING CHANGE:`                                    | a breaking tool-contract or package-layout change        |
+
+A batch of small fixes is still a patch. The 0.4.0 → 0.10.0 sequence is the concrete
+counter-example this rule exists to prevent: it spent minor numbers on changes that did not
+add a new capability. `scripts/verify-version-bump.mjs` is the independent release gate; it
+runs on every publish, and its self-test runs in CI. If no previous tag is available the
+policy is **not judged** (exit 3), never silently passed.
+
 ## The flow
 
 1. A pull request merges to `main` with a conventional-commit title.
