@@ -195,7 +195,7 @@
     <section class="section-shell section" id="quickstart">
       <div class="section-heading reveal">
         <p class="eyebrow">Quick start</p>
-        <h2>From install to verified in four commands.</h2>
+        <h2>From install to verified.</h2>
         <p>Requirements: Node.js 22.19+, 24.11+ or 26+ and one C++14 compiler. uvp installs libuvcpp and CMake for you.</p>
       </div>
       <div class="quickstart-grid">
@@ -203,6 +203,7 @@
           <div class="quickstart-head"><span>Terminal</span><button class="copy-command" type="button" data-copy-target="quickstart-code">Copy</button></div>
           <pre class="quickstart-code" id="quickstart-code"><code>npm install -g uvp-agents
 uvp env
+uvp init ./svc --name svc --template rest-api --port 8080
 uvp doctor --json
 uvp verify ./svc --port 8080 \
   --request GET /items/1 \
