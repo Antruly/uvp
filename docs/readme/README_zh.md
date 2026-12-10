@@ -1,6 +1,6 @@
 <div align="center">
 
-[English](../../README.md) · **简体中文**
+[English](../../README.md) · **简体中文** · [官网](https://antruly.github.io/uvp/)
 
 # uvp：libuv 驱动、AI 原生的 Web 框架
 
@@ -9,6 +9,7 @@
 **描述一个服务，得到能编译、能运行、能应答的 C++ —— 以及证明它确实如此的证据。**
 
 [![MCP 工具目录](https://img.shields.io/badge/MCP-tool_catalog-5c4ee5?style=flat-square)](../mcp-contracts.md#generated-catalog)
+[![官网](https://img.shields.io/badge/website-live-4ce3d0?style=flat-square)](https://antruly.github.io/uvp/)
 [![libuvcpp 基线](https://img.shields.io/badge/libuvcpp-1.7.0-2c3e50?style=flat-square)](https://github.com/Antruly/libuvcpp)
 [![Node.js 版本要求](https://img.shields.io/badge/Node.js-requirements-339933?style=flat-square&logo=nodedotjs&logoColor=white)](#环境要求)
 [![MIT 许可证](https://img.shields.io/badge/license-MIT-f4c430?style=flat-square)](../../LICENSE)
