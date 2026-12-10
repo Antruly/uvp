@@ -9,6 +9,7 @@
     'Capabilities': '能力',
     'Templates': '模板',
     'Docs': '文档',
+    'Quick start': '快速开始',
     'uvp · AI-native toolchain · MIT': 'uvp · AI 原生工具链 · MIT',
     'Describe a service.': '描述一个服务。',
     'Get C++ that proves it.': '得到能自证其运行的 C++。',
@@ -101,7 +102,12 @@
     'Extend': '扩展',
     'publish an immutable template package': '发布不可变的模板包',
     'AI-native tooling for libuvcpp services.': 'libuvcpp 服务的 AI 原生工具链。',
-    'Built for libuvcpp services.': '为 libuvcpp 服务而构建。'
+    'Built for libuvcpp services.': '为 libuvcpp 服务而构建。',
+    'Releases': '发布',
+    'License': '许可证',
+    '01 · Install': '01 · 安装',
+    '02 · Scaffold': '02 · 脚手架',
+    '03 · Verify': '03 · 验证'
   };
 
   const HTML = {
@@ -148,6 +154,9 @@
       element.innerHTML = next === 'zh' ? entry.zh : element.dataset.enHtml;
     });
     applyText(document.body, next);
+    document.title = next === 'zh'
+      ? 'uvp — 构建、运行并验证 libuvcpp 服务'
+      : 'uvp — Build, run, and verify libuvcpp services';
     const toggle = document.querySelector('#lang-toggle');
     if (toggle) {
       toggle.textContent = next === 'zh' ? 'EN' : '中文';
