@@ -5,7 +5,7 @@ export default defineConfig({
   description:
     "Build, run, and verify libuvcpp-powered C++ web services from your terminal or agent.",
   lang: "en-US",
-  base: "/uvp/",
+  base: "/uvp/docs/",
   srcExclude: ["readme/**"],
   head: [["link", { rel: "icon", href: "/uvp-ico.svg" }]],
   themeConfig: {
