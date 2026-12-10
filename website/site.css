@@ -1161,3 +1161,22 @@ h2 { max-width: 17ch; margin-bottom: 1.1rem; font-size: clamp(2rem, 4vw, 3.5rem)
   .workflow-grid { grid-template-columns: 1fr; }
   .workflow-step { min-height: 0; }
 }
+
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  height: 30px;
+  padding: 0 0.52rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(10, 17, 33, 0.6);
+  color: var(--muted-2);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  cursor: pointer;
+}
+.lang-toggle:hover { color: var(--text); border-color: var(--blue); background: rgba(126, 145, 255, 0.12); }
+
+html[lang="zh-CN"] .hero h1 { max-width: none; font-size: clamp(2.6rem, 4.8vw, 4.6rem); }

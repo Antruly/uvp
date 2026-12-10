@@ -13,6 +13,7 @@
   <meta property="og:url" content="https://antruly.github.io/uvp/">
   <meta property="og:image" content="https://antruly.github.io/uvp/media/uvp-cover.svg">
   <link rel="stylesheet" href="site.css">
+  <script src="uvp-i18n.js" defer></script>
   <script src="site.js" defer></script>
 </head>
 <body>
@@ -36,6 +37,7 @@
         <a href="https://github.com/Antruly/uvp/tree/main/docs" target="_blank" rel="noopener">Docs</a>
       </nav>
       <div class="nav-actions">
+        <button class="lang-toggle" id="lang-toggle" type="button" aria-label="Switch to Chinese">中文</button>
         <span class="uvp-version">v0.10.0</span>
         <a class="ghost-link" href="https://github.com/Antruly/uvp" target="_blank" rel="noopener">GitHub</a>
         <a class="star-button" href="https://github.com/Antruly/uvp/stargazers" target="_blank" rel="noopener">
@@ -51,11 +53,11 @@
     <section class="hero section-shell">
       <div class="hero-copy">
         <p class="eyebrow reveal"><span class="pulse-dot"></span> uvp · AI-native toolchain · MIT</p>
-        <h1 class="reveal reveal--delay-1">
+        <h1 class="reveal reveal--delay-1" data-i18n-html="hero.title">
           Describe a service.<br>
           <span class="gradient-text">Get C++ that proves it.</span>
         </h1>
-        <p class="hero-lead reveal reveal--delay-2">
+        <p class="hero-lead reveal reveal--delay-2" data-i18n-html="hero.lead">
           One CLI and one MCP server that turn a request into a real libuvcpp project:
           generate, build, run, exercise, and report the evidence. No uvp runtime in
           the generated code — just CMake and libuvcpp.
@@ -241,7 +243,7 @@ uvp verify ./svc --port 8080 \
       <div class="community-glow" aria-hidden="true"></div>
       <div class="community-copy reveal">
         <p class="eyebrow">Open source · MIT</p>
-        <h2>Build the service.<br><span class="gradient-text">Keep the evidence.</span></h2>
+        <h2 data-i18n-html="community.title">Build the service.<br><span class="gradient-text">Keep the evidence.</span></h2>
         <p>uvp is developed in the open. Read the contracts, run the templates, report a bug, or bring a template to the registry.</p>
         <div class="community-actions">
           <a class="button button--primary" href="https://github.com/Antruly/uvp/stargazers" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg> Star uvp</a>

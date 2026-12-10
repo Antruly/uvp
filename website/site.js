@@ -105,9 +105,10 @@
         document.execCommand('copy');
         area.remove();
       }
+      const zh = document.documentElement.lang.startsWith('zh');
       const original = button.textContent;
-      button.textContent = 'Copied';
-      window.setTimeout(() => { button.textContent = original; }, 1400);
+      button.textContent = zh ? '已复制' : 'Copied';
+      window.setTimeout(() => { button.textContent = zh ? '复制' : original; }, 1400);
     });
   });
 
