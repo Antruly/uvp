@@ -1,10 +1,7 @@
 <div align="center">
 
 <p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/uvp/uvp-white.svg">
-    <img src="docs/assets/uvp/uvp-black.svg" alt="uvp" width="112">
-  </picture>
+  <img src="docs/assets/uvp/uvp-color.svg" alt="uvp" width="132">
 </p>
 
 **English** · [简体中文](docs/readme/README_zh.md) · [Website](https://antruly.github.io/uvp/)
