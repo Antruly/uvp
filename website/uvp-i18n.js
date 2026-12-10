@@ -13,7 +13,7 @@
     'uvp · AI-native toolchain · MIT': 'uvp · AI 原生工具链 · MIT',
     'Describe a service.': '描述一个服务。',
     'Get C++ that proves it.': '得到能自证其运行的 C++。',
-    'One CLI and one MCP server that turn a request into a real libuvcpp project: generate, build, run, exercise, and report the evidence. No uvp runtime in the generated code — just CMake and libuvcpp.': '一个 CLI 和一个 MCP，把一句需求变成真实的 libuvcpp 工程：生成、构建、运行、发请求，并给出证据。生成的代码没有 uvp 运行时，只有 CMake 和 libuvcpp。',
+    'One CLI and one MCP server that turn a request into a real libuvcpp project: generate, build, run, exercise, and report the evidence. No uvp runtime in the generated code — just CMake and libuvcpp.': '一个 CLI 和一个 MCP 服务，把一句需求变成真实的 libuvcpp 工程：生成、构建、运行、发起请求，并给出证据。生成的代码没有 uvp 运行时，只有 CMake 和 libuvcpp。',
     'Install uvp': '安装 uvp',
     'View on GitHub': '在 GitHub 查看',
     'MCP tool contracts': 'MCP 工具契约',
@@ -113,7 +113,7 @@
   const HTML = {
     'hero.title': {
       en: 'Describe a service.<br><span class="gradient-text">Get C++ that proves it.</span>',
-      zh: '描述一个服务。<br><span class="gradient-text">得到能自证其运行的<br>C++。</span>'
+      zh: '描述一个服务。<br><span class="gradient-text">得到能自证的<br>C++。</span>'
     },
     'community.title': {
       en: 'Build the service.<br><span class="gradient-text">Keep the evidence.</span>',

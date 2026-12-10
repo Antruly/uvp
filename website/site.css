@@ -1179,4 +1179,4 @@ h2 { max-width: 17ch; margin-bottom: 1.1rem; font-size: clamp(2rem, 4vw, 3.5rem)
 }
 .lang-toggle:hover { color: var(--text); border-color: var(--blue); background: rgba(126, 145, 255, 0.12); }
 
-html[lang="zh-CN"] .hero h1 { max-width: none; font-size: clamp(2.6rem, 4.8vw, 4.6rem); }
+html[lang="zh-CN"] .hero h1 { max-width: none; font-size: clamp(2.4rem, 4.2vw, 4rem); }
