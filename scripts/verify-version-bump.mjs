@@ -31,8 +31,8 @@ import { REPO_ROOT } from "./lib/paths.mjs";
  */
 
 const TAG_RE = /^uvp-agents-(\d+)\.(\d+)\.(\d+)$/u;
-const FEATURE_RE = /^feat(?:\([^)\n]*\))?!?:/mu;
-const BREAKING_RE = /^(?:feat|fix)(?:\([^)\n]*\))?!:/mu;
+const FEATURE_RE = /^(?:feat(?:\([^)\n]*\))?!?:|Version-Bump:\s*(?:minor|major)\b)/mu;
+const BREAKING_RE = /^(?:(?:feat|fix)(?:\([^)\n]*\))?!:|Version-Bump:\s*major\b)/mu;
 const BREAKING_BODY_RE = /^BREAKING CHANGE:/mu;
 
 const parseVersion = (value) => {
@@ -101,6 +101,7 @@ const selfTest = () => {
     ["patch with feature", [0, 10, 0], [0, 10, 1], "feat: add tool", "patch", 1],
     ["minor with feature", [0, 10, 0], [0, 11, 0], "feat: add tool", "minor", 0],
     ["minor without feature", [0, 10, 0], [0, 11, 0], "fix: repair", "minor", 1],
+    ["minor with explicit milestone", [0, 10, 0], [0, 11, 0], "fix: stabilization\n\nVersion-Bump: minor", "minor", 0],
     ["major with breaking", [0, 10, 0], [1, 0, 0], "feat!: new contract", "major", 0],
     ["major without breaking", [0, 10, 0], [1, 0, 0], "feat: new tool", "major", 1],
     ["no change", [0, 10, 0], [0, 10, 0], "fix: nothing", "none", 1],

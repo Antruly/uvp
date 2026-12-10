@@ -31,9 +31,11 @@ version number describes the kind of change, not how many commits accumulated:
 
 A batch of small fixes is still a patch. The 0.4.0 → 0.10.0 sequence is the concrete
 counter-example this rule exists to prevent: it spent minor numbers on changes that did not
-add a new capability. `scripts/verify-version-bump.mjs` is the independent release gate; it
-runs on every publish, and its self-test runs in CI. If no previous tag is available the
-policy is **not judged** (exit 3), never silently passed.
+add a new capability. For a deliberate stabilization/milestone minor with no single `feat:`
+commit, put `Version-Bump: minor` in the release commit body and explain why; `Version-Bump:
+major` does the same for a major. `scripts/verify-version-bump.mjs` is the independent
+release gate; it runs on every publish, and its self-test runs in CI. If no previous tag is
+available the policy is **not judged** (exit 3), never silently passed.
 
 ## The flow
 
