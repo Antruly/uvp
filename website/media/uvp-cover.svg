@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#070b18"/><stop offset="1" stop-color="#101a3a"/>
+    </linearGradient>
+    <linearGradient id="t" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#8ea2ff"/><stop offset=".55" stop-color="#c18bff"/><stop offset="1" stop-color="#64e6d7"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#g)"/>
+  <circle cx="1010" cy="90" r="280" fill="#4f3b9f" opacity=".18"/>
+  <circle cx="120" cy="620" r="300" fill="#146d8a" opacity=".12"/>
+  <g fill="none" stroke="#7e91ff" stroke-opacity=".18">
+    <circle cx="960" cy="300" r="220"/><circle cx="960" cy="300" r="310"/><circle cx="960" cy="300" r="400"/>
+  </g>
+  <text x="80" y="250" fill="#f3f6ff" font-family="Inter,Segoe UI,sans-serif" font-size="92" font-weight="800" letter-spacing="-5">Describe a service.</text>
+  <text x="80" y="360" fill="url(#t)" font-family="Inter,Segoe UI,sans-serif" font-size="92" font-weight="800" letter-spacing="-5">Get C++ that proves it.</text>
+  <text x="84" y="455" fill="#9ba9c9" font-family="ui-monospace,Consolas,monospace" font-size="26">uvp · generate · build · run · verify</text>
+  <text x="84" y="540" fill="#6ee7a8" font-family="ui-monospace,Consolas,monospace" font-size="24">status verified · evidence not assumptions</text>
+</svg>

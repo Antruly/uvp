@@ -1,6 +1,6 @@
 <div align="center">
 
-**English** · [简体中文](docs/readme/README_zh.md)
+**English** · [简体中文](docs/readme/README_zh.md) · [Website](https://antruly.github.io/uvp/)
 
 # uvp: libuv-powered, AI-native web framework
 
@@ -9,6 +9,7 @@
 **Describe a service. Get C++ that builds, runs, and answers — with the evidence to prove it.**
 
 [![MCP tool catalog](https://img.shields.io/badge/MCP-tool_catalog-5c4ee5?style=flat-square)](docs/mcp-contracts.md#generated-catalog)
+[![Official website](https://img.shields.io/badge/website-live-4ce3d0?style=flat-square)](https://antruly.github.io/uvp/)
 [![libuvcpp baseline](https://img.shields.io/badge/libuvcpp-1.7.0-2c3e50?style=flat-square)](https://github.com/Antruly/libuvcpp)
 [![Node.js requirements](https://img.shields.io/badge/Node.js-requirements-339933?style=flat-square&logo=nodedotjs&logoColor=white)](#requirements)
 [![MIT license](https://img.shields.io/badge/license-MIT-f4c430?style=flat-square)](LICENSE)
@@ -23,6 +24,8 @@
 > uvp is distributed from [Antruly/uvp](https://github.com/Antruly/uvp) and
 > published on npm as `uvp-agents`. A similar repository name or a copied README
 > does not establish that a download is official.
+
+**Website:** [antruly.github.io/uvp](https://antruly.github.io/uvp/) — the workflow, templates, and the evidence model in one page.
 
 ---
 

@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070b18">
+  <title>uvp — Build, run, and verify libuvcpp services</title>
+  <meta name="description" content="uvp is an AI-native CLI and MCP server that turns a description into a real libuvcpp C++ web service, builds it, runs it, exercises it, and returns evidence you can inspect.">
+  <link rel="canonical" href="https://antruly.github.io/uvp/">
+  <meta property="og:title" content="uvp — Build, run, and verify libuvcpp services">
+  <meta property="og:description" content="Describe a service. Get C++ that builds, runs, and answers — with evidence instead of assumptions.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://antruly.github.io/uvp/">
+  <meta property="og:image" content="https://antruly.github.io/uvp/media/uvp-cover.svg">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="page-glow page-glow--one" aria-hidden="true"></div>
+  <div class="page-glow page-glow--two" aria-hidden="true"></div>
+  <div class="grid-fade" aria-hidden="true"></div>
+
+  <header class="site-header" id="top">
+    <div class="nav-shell">
+      <a class="brand uvp-brand" href="#top" aria-label="uvp home">
+        <span class="uvp-brand-mark" aria-hidden="true"><i>u</i></span>
+        <span class="uvp-brand-word">uvp</span>
+        <span class="uvp-brand-caption">libuvcpp services, verified</span>
+      </a>
+      <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+        <a href="#why">Why uvp</a>
+        <a href="#workflow">Workflow</a>
+        <a href="#capabilities">Capabilities</a>
+        <a href="#templates">Templates</a>
+        <a href="https://github.com/Antruly/uvp/tree/main/docs" target="_blank" rel="noopener">Docs</a>
+      </nav>
+      <div class="nav-actions">
+        <span class="uvp-version">v0.9.0</span>
+        <a class="ghost-link" href="https://github.com/Antruly/uvp" target="_blank" rel="noopener">GitHub</a>
+        <a class="star-button" href="https://github.com/Antruly/uvp/stargazers" target="_blank" rel="noopener">
+          <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+          <span>Star</span><span class="star-count" data-star-count>—</span>
+        </a>
+        <button class="menu-button" id="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="site-nav"><span></span><span></span><span></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero section-shell">
+      <div class="hero-copy">
+        <p class="eyebrow reveal"><span class="pulse-dot"></span> uvp · AI-native toolchain · MIT</p>
+        <h1 class="reveal reveal--delay-1">
+          Describe a service.<br>
+          <span class="gradient-text">Get C++ that proves it.</span>
+        </h1>
+        <p class="hero-lead reveal reveal--delay-2">
+          One CLI and one MCP server that turn a request into a real libuvcpp project:
+          generate, build, run, exercise, and report the evidence. No uvp runtime in
+          the generated code — just CMake and libuvcpp.
+        </p>
+        <div class="hero-actions reveal reveal--delay-3">
+          <a class="button button--primary" href="#quickstart">Install uvp <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+          <a class="button button--quiet" href="https://github.com/Antruly/uvp" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-github"></use></svg> View on GitHub</a>
+        </div>
+        <div class="hero-proof reveal reveal--delay-4">
+          <span><strong>23</strong> MCP tool contracts</span>
+          <span><strong>7</strong> built-in templates</span>
+          <span><strong>1</strong> evidence model</span>
+        </div>
+      </div>
+
+      <div class="hero-visual reveal reveal--delay-2" aria-label="uvp verification output">
+        <div class="code-orbit code-orbit--one" aria-hidden="true"></div>
+        <div class="code-orbit code-orbit--two" aria-hidden="true"></div>
+        <div class="terminal-card uvp-terminal">
+          <div class="terminal-top">
+            <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span class="terminal-title">uvp verify ./svc</span>
+            <span class="terminal-lang">MCP</span>
+          </div>
+          <pre class="code"><code><span class="tok-comment">$ uvp verify ./svc --port 8091 \</span>
+<span class="tok-comment">    --request GET /items/1 \</span>
+<span class="tok-comment">    --assert status=200</span>
+
+<span class="kw">build</span>      <span class="str">succeeded</span> (Debug, 4.1s)
+<span class="kw">libuvcpp</span>   <span class="str">1.15.0</span> via CMake package
+<span class="kw">service</span>    listening on 8091, ready after <span class="num">38ms</span>
+<span class="kw">exchange</span>   GET /items/1 -&gt; <span class="num">200</span> in 2ms
+<span class="kw">assert</span>     status=200  <span class="str">pass</span>
+<span class="kw">status</span>     <span class="str">verified</span></code></pre>
+          <div class="terminal-footer">
+            <span class="terminal-status"><i></i> observed, not inferred</span>
+            <span class="terminal-doc">evidence / bundle.json</span>
+          </div>
+        </div>
+        <div class="float-chip float-chip--http2">MCP <b>stdio</b></div>
+        <div class="float-chip float-chip--h3">libuvcpp <b>core</b></div>
+      </div>
+    </section>
+
+    <section class="stats-strip section-shell" aria-label="uvp overview">
+      <div class="stat reveal"><strong data-count="23" data-suffix="">23</strong><span>tool contracts<br><small>one CLI + one MCP</small></span></div>
+      <div class="stat reveal reveal--delay-1"><strong data-count="7" data-suffix="">7</strong><span>built-in templates<br><small>rest · ws · soap · h3</small></span></div>
+      <div class="stat reveal reveal--delay-2"><strong>HTTP/1–3</strong><span>plus WebSocket<br><small>real sockets, real assertions</small></span></div>
+      <div class="stat reveal reveal--delay-3"><strong>MIT</strong><span>open source<br><small>generated code is yours</small></span></div>
+    </section>
+
+    <section class="section-shell section" id="why">
+      <div class="section-heading reveal">
+        <p class="eyebrow">Why uvp</p>
+        <h2>A service is not verified because the build passed.</h2>
+        <p>uvp separates what it observed from what it derived and from what it could not establish. That rule shapes every tool and every report.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card reveal">
+          <div class="card-icon card-icon--blue"><svg aria-hidden="true"><use href="#i-gauge"></use></svg></div>
+          <h3>Evidence, not assertions</h3>
+          <p>Readiness is a real probe, not a sleep. A request is a socket exchange, not a mock. Anything skipped is reported as unknown with a reason.</p>
+          <span class="card-tag">observed · derived · unknown</span>
+        </article>
+        <article class="feature-card reveal reveal--delay-1">
+          <div class="card-icon card-icon--purple"><svg aria-hidden="true"><use href="#i-layers"></use></svg></div>
+          <h3>One contract, two surfaces</h3>
+          <p>The same 23 tool contracts back the CLI and the MCP server. An agent and a shell script get identical behaviour and identical evidence.</p>
+          <span class="card-tag">CLI + MCP</span>
+        </article>
+        <article class="feature-card reveal reveal--delay-2">
+          <div class="card-icon card-icon--cyan"><svg aria-hidden="true"><use href="#i-code"></use></svg></div>
+          <h3>The code is yours</h3>
+          <p>uvp writes an ordinary CMake project that links libuvcpp. There is no uvp runtime library and nothing to install beside your binary.</p>
+          <span class="card-tag">plain C++ · CMake</span>
+        </article>
+        <article class="feature-card reveal reveal--delay-3">
+          <div class="card-icon card-icon--orange"><svg aria-hidden="true"><use href="#i-bolt"></use></svg></div>
+          <h3>Built on libuvcpp</h3>
+          <p>Every generated service uses the same event loop, TCP/UDP, TLS, HTTP, WebSocket and WebApp stack as <a href="https://antruly.github.io/libuvcpp/" target="_blank" rel="noopener">libuvcpp</a>.</p>
+          <span class="card-tag">C++11 · libuv</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="section-shell section" id="workflow">
+      <div class="section-heading section-heading--row reveal">
+        <div><p class="eyebrow">The loop</p><h2>Describe. Generate. Prove.</h2></div>
+        <p class="heading-aside">Each stage produces something you can inspect — not a green checkmark with no evidence behind it.</p>
+      </div>
+      <div class="workflow-grid">
+        <article class="workflow-step reveal"><span class="step-no">01</span><h3>Describe</h3><p>Name a template, port and transport modules. uvp checks them against the libuvcpp build you actually have.</p></article>
+        <article class="workflow-step reveal reveal--delay-1"><span class="step-no">02</span><h3>Generate</h3><p>A complete CMake project with guarded feature blocks. Missing modules name the exact switch instead of cascading errors.</p></article>
+        <article class="workflow-step reveal reveal--delay-2"><span class="step-no">03</span><h3>Build &amp; run</h3><p>CMake output becomes structured, phase-tagged diagnostics. The service is ready only when a probe answers.</p></article>
+        <article class="workflow-step reveal reveal--delay-3"><span class="step-no">04</span><h3>Exercise &amp; report</h3><p>Real requests, assertions against real responses, and a bundle whose status distinguishes verified, partial and unknown.</p></article>
+      </div>
+    </section>
+
+    <section class="section-shell section" id="capabilities">
+      <div class="section-heading reveal">
+        <p class="eyebrow">Capabilities</p>
+        <h2>Enough surface to finish the job.</h2>
+        <p>Everything is a tool with a contract; the CLI and the agent use the same ones.</p>
+      </div>
+      <div class="module-grid">
+        <article class="module-card reveal"><span class="module-index">01</span><div><h3>Scaffold</h3><p>Seven templates, feature flags mapped to real libuvcpp CMake switches.</p></div></article>
+        <article class="module-card reveal reveal--delay-1"><span class="module-index">02</span><div><h3>Build &amp; run</h3><p>CMake diagnostics, readiness probes and supervised service lifecycle.</p></div></article>
+        <article class="module-card reveal reveal--delay-2"><span class="module-index">03</span><div><h3>Exercise</h3><p>HTTP/1.1, HTTP/2, HTTP/3, WebSocket and SOAP over real sockets.</p></div></article>
+        <article class="module-card reveal"><span class="module-index">04</span><div><h3>Measure</h3><p>Throughput, latency percentiles and repeated load against the running service.</p></div></article>
+        <article class="module-card reveal reveal--delay-1"><span class="module-index">05</span><div><h3>Capture</h3><p>Record exchanges, replay them later and evaluate assertions offline.</p></div></article>
+        <article class="module-card reveal reveal--delay-2"><span class="module-index">06</span><div><h3>Verify</h3><p>One supervised pass with a bundle that states exactly what was and was not established.</p></div></article>
+      </div>
+    </section>
+
+    <section class="section-shell section section--split" id="templates">
+      <div class="split-copy reveal">
+        <p class="eyebrow">Templates</p>
+        <h2>Start from a real shape.</h2>
+        <p>Seven built-in templates cover the common service surfaces. The official registry extends them with immutable, digest-verified <code>uvp.template/1</code> packages.</p>
+        <div class="dep-chips">
+          <span class="chip chip--on">hello-http</span><span class="chip chip--on">rest-api</span><span class="chip chip--on">websocket-echo</span><span class="chip chip--on">websocket-test</span><span class="chip chip--on">soap-service</span><span class="chip chip--on">static-files</span><span class="chip chip--on">http3-service</span>
+        </div>
+        <a class="text-link" href="https://github.com/Antruly/uvp-templates" target="_blank" rel="noopener">Browse uvp-templates <svg aria-hidden="true"><use href="#i-external"></use></svg></a>
+      </div>
+      <div class="support-card reveal reveal--delay-1">
+        <div class="support-head"><span>Evidence bundle</span><span>uvp verify</span></div>
+        <ul class="support-list uvp-checklist">
+          <li><span class="platform-mark">build</span><span>succeeded, with compiler and flags</span></li>
+          <li><span class="platform-mark">runtime</span><span>ready after probe response</span></li>
+          <li><span class="platform-mark">exchange</span><span>status, headers and body assertions</span></li>
+          <li><span class="platform-mark">residuals</span><span>unknown, with explicit reasons</span></li>
+        </ul>
+        <div class="support-foot"><span class="ok-dot"></span> observed, derived, unknown — never “complete” by default</div>
+      </div>
+    </section>
+
+    <section class="section-shell section" id="quickstart">
+      <div class="section-heading reveal">
+        <p class="eyebrow">Quick start</p>
+        <h2>From install to verified in four commands.</h2>
+        <p>Requirements: Node.js 22.19+, 24.11+ or 26+ and one C++14 compiler. uvp installs libuvcpp and CMake for you.</p>
+      </div>
+      <div class="quickstart-grid">
+        <div class="quickstart-card reveal">
+          <div class="quickstart-head"><span>Terminal</span><button class="copy-command" type="button" data-copy-target="quickstart-code">Copy</button></div>
+          <pre class="quickstart-code" id="quickstart-code"><code>npm install -g uvp-agents
+uvp env
+uvp doctor --json
+uvp verify ./svc --port 8080 \
+  --request GET /items/1 \
+  --assert status=200</code></pre>
+        </div>
+        <div class="quickstart-notes reveal reveal--delay-1">
+          <div class="note-item"><strong>01 · Install</strong><span>One command, then <code>uvp env</code> proposes a matching libuvcpp and CMake.</span></div>
+          <div class="note-item"><strong>02 · Scaffold</strong><span><code>uvp init ./svc --template rest-api --features websocket</code></span></div>
+          <div class="note-item"><strong>03 · Verify</strong><span>Build, run, probe and assert in one supervised pass; inspect the bundle.</span></div>
+          <a class="text-link" href="https://github.com/Antruly/uvp/blob/main/docs/installation.md" target="_blank" rel="noopener">Installation guide <svg aria-hidden="true"><use href="#i-external"></use></svg></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-shell section section--split" id="built-on">
+      <div class="split-copy reveal">
+        <p class="eyebrow">Built on libuvcpp</p>
+        <h2>No new runtime. Just the stack you already trust.</h2>
+        <p>uvp is the control plane. Generated services link <a href="https://antruly.github.io/libuvcpp/" target="_blank" rel="noopener">libuvcpp</a> directly: one event loop for TCP/UDP, TLS, HTTP/2, HTTP/3, WebSocket, WebApp and data access. The generated project builds with cmake and nothing else.</p>
+        <a class="text-link" href="https://antruly.github.io/libuvcpp/" target="_blank" rel="noopener">Explore libuvcpp <svg aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+      </div>
+      <div class="support-card reveal reveal--delay-1">
+        <div class="support-head"><span>Dependency direction</span><span>one way</span></div>
+        <ul class="support-list uvp-checklist">
+          <li><span class="platform-mark">uvp</span><span>CLI + MCP · TypeScript control plane</span></li>
+          <li><span class="platform-mark">C++</span><span>generated service · your source tree</span></li>
+          <li><span class="platform-mark">libuvcpp</span><span>event loop, networking, web stack</span></li>
+          <li><span class="platform-mark">libuv</span><span>the only core native dependency</span></li>
+        </ul>
+        <div class="support-foot"><span class="ok-dot"></span> no uvp runtime in the generated binary</div>
+      </div>
+    </section>
+
+    <section class="section-shell community" id="community">
+      <div class="community-glow" aria-hidden="true"></div>
+      <div class="community-copy reveal">
+        <p class="eyebrow">Open source · MIT</p>
+        <h2>Build the service.<br><span class="gradient-text">Keep the evidence.</span></h2>
+        <p>uvp is developed in the open. Read the contracts, run the templates, report a bug, or bring a template to the registry.</p>
+        <div class="community-actions">
+          <a class="button button--primary" href="https://github.com/Antruly/uvp/stargazers" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg> Star uvp</a>
+          <a class="button button--quiet" href="https://github.com/Antruly/uvp/issues/new/choose" target="_blank" rel="noopener">Report an issue</a>
+          <a class="button button--quiet" href="https://github.com/Antruly/uvp/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribute</a>
+        </div>
+      </div>
+      <div class="community-panel reveal reveal--delay-1">
+        <a class="community-item" href="https://github.com/Antruly/uvp/tree/main/docs"><span class="community-number">01</span><span><strong>Read</strong><small>installation, CLI, MCP contracts and the evidence model</small></span><svg aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+        <a class="community-item" href="https://github.com/Antruly/uvp-templates"><span class="community-number">02</span><span><strong>Extend</strong><small>publish an immutable template package</small></span><svg aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+        <a class="community-item" href="https://github.com/Antruly/uvp/releases"><span class="community-number">03</span><small>npm i -g uvp-agents · or grab a release</small><svg aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-shell">
+      <div class="footer-brand"><span class="uvp-brand-word">uvp</span><p>AI-native tooling for libuvcpp services.<br>MIT licensed · v0.9.0</p></div>
+      <div class="footer-links">
+        <a href="#quickstart">Quick start</a>
+        <a href="https://github.com/Antruly/uvp/tree/main/docs" target="_blank" rel="noopener">Docs</a>
+        <a href="https://github.com/Antruly/uvp/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/Antruly/uvp/blob/main/LICENSE" target="_blank" rel="noopener">License</a>
+      </div>
+      <div class="footer-meta">Built for libuvcpp services.</div>
+    </div>
+  </footer>
+
+  <svg class="svg-defs" aria-hidden="true">
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M18 13v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h5"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 2.6a9.4 9.4 0 0 0-3 18.3c.5.1.6-.2.6-.5v-1.7c-2.4.5-2.9-1-2.9-1-.4-1-.9-1.3-.9-1.3-.8-.5.1-.5.1-.5.9.1 1.4 1 1.4 1 .8 1.3 2.1.9 2.6.7.1-.6.3-1 .6-1.3-1.9-.2-3.9-1-3.9-4.3 0-.9.3-1.7.9-2.3-.1-.2-.4-1.1.1-2.2 0 0 .7-.2 2.3.9a7.9 7.9 0 0 1 4.2 0c1.6-1.1 2.3-.9 2.3-.9.5 1.1.2 2 .1 2.2.6.6.9 1.4.9 2.3 0 3.3-2 4.1-3.9 4.3.3.3.6.8.6 1.6v2.4c0 .3.1.6.6.5A9.4 9.4 0 0 0 12 2.6Z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="m13 2-8 12h6l-1 8 9-13h-6l1-7Z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M20 15a8 8 0 1 0-16 0h16ZM12 15l3-4"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 9-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"/></symbol>
+  </svg>
+</body>
+</html>
