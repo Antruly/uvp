@@ -485,14 +485,14 @@ otherwise.
 
 The official mark, wordmark and favicon live in [`docs/assets/uvp/`](docs/assets/uvp/):
 
-| Asset | Use |
-|---|---|
+| Asset                                            | Use                              |
+| ------------------------------------------------ | -------------------------------- |
 | [`uvp-color.svg`](docs/assets/uvp/uvp-color.svg) | full-colour mark, light surfaces |
-| [`uvp-white.svg`](docs/assets/uvp/uvp-white.svg) | dark surfaces and dark mode |
+| [`uvp-white.svg`](docs/assets/uvp/uvp-white.svg) | dark surfaces and dark mode      |
 | [`uvp-black.svg`](docs/assets/uvp/uvp-black.svg) | one-colour print, light surfaces |
-| [`uvp-font.svg`](docs/assets/uvp/uvp-font.svg) | horizontal `uvp agents` wordmark |
-| [`uvp-ico.svg`](docs/assets/uvp/uvp-ico.svg) | favicon / app icon source |
-| [`uvp-brand.png`](docs/assets/uvp/uvp-brand.png) | original brand reference |
+| [`uvp-font.svg`](docs/assets/uvp/uvp-font.svg)   | horizontal `uvp agents` wordmark |
+| [`uvp-ico.svg`](docs/assets/uvp/uvp-ico.svg)     | favicon / app icon source        |
+| [`uvp-brand.png`](docs/assets/uvp/uvp-brand.png) | original brand reference         |
 
 The live site uses the white mark in its header and the mark plus `uvp agents` wordmark for documentation and release material. Keep clear space around the hexagon; do not stretch or recolour it.
 

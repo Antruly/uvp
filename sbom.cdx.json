@@ -32,7 +32,7 @@
         },
         {
           "type": "website",
-          "url": "https://github.com/Antruly/uvp#readme"
+          "url": "https://antruly.github.io/uvp/"
         },
         {
           "type": "issue-tracker",
@@ -211,5 +211,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:b243f78f-f8dc-52ab-9750-bc69a0981a55"
+  "serialNumber": "urn:uuid:91e430ca-9240-5c03-9ae0-fb36bd49cbc9"
 }
