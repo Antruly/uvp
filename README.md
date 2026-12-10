@@ -1,5 +1,12 @@
 <div align="center">
 
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/uvp/uvp-white.svg">
+    <img src="docs/assets/uvp/uvp-black.svg" alt="uvp" width="112">
+  </picture>
+</p>
+
 **English** · [简体中文](docs/readme/README_zh.md) · [Website](https://antruly.github.io/uvp/)
 
 # uvp: libuv-powered, AI-native web framework
@@ -468,6 +475,7 @@ otherwise.
   release and what remains unknown
 - [Tool design](docs/tool-design.md) — how a uvp tool boundary is chosen
 - [Testing](docs/testing.md) — test depths and real-toolchain lanes
+
 - [Roadmap](docs/roadmap.md) — what is planned and what gates admission
 - [Releasing](docs/releasing.md) — the release process
 - [AGENTS.md](AGENTS.md) — repository rules for AI agents
@@ -475,6 +483,21 @@ otherwise.
 - [AI engineer operations](docs/ai-engineer-operations.md) — identity, task-taking, and hand-back rules
 - [Current development plan](docs/work-plan.md) — current progress, open work, and directions
 - [CONTRIBUTING.md](CONTRIBUTING.md) — contribution scope and AI governance
+
+## Brand and resources
+
+The official mark, wordmark and favicon live in [`docs/assets/uvp/`](docs/assets/uvp/):
+
+| Asset | Use |
+|---|---|
+| [`uvp-color.svg`](docs/assets/uvp/uvp-color.svg) | full-colour mark, light surfaces |
+| [`uvp-white.svg`](docs/assets/uvp/uvp-white.svg) | dark surfaces and dark mode |
+| [`uvp-black.svg`](docs/assets/uvp/uvp-black.svg) | one-colour print, light surfaces |
+| [`uvp-font.svg`](docs/assets/uvp/uvp-font.svg) | horizontal `uvp agents` wordmark |
+| [`uvp-ico.svg`](docs/assets/uvp/uvp-ico.svg) | favicon / app icon source |
+| [`uvp-brand.png`](docs/assets/uvp/uvp-brand.png) | original brand reference |
+
+The live site uses the white mark in its header and the mark plus `uvp agents` wordmark for documentation and release material. Keep clear space around the hexagon; do not stretch or recolour it.
 
 ## Disclaimer
 

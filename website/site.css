@@ -1180,3 +1180,15 @@ h2 { max-width: 17ch; margin-bottom: 1.1rem; font-size: clamp(2rem, 4vw, 3.5rem)
 .lang-toggle:hover { color: var(--text); border-color: var(--blue); background: rgba(126, 145, 255, 0.12); }
 
 html[lang="zh-CN"] .hero h1 { max-width: none; font-size: clamp(2.4rem, 4.2vw, 4rem); }
+
+.uvp-brand-mark {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.uvp-brand-mark i { display: none; }
+.footer-logo { width: 30px; height: 30px; object-fit: contain; margin-right: 0.5rem; }
+.footer-brand { display: flex; align-items: center; }

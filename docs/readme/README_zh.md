@@ -1,5 +1,12 @@
 <div align="center">
 
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/uvp/uvp-white.svg">
+    <img src="../assets/uvp/uvp-black.svg" alt="uvp" width="112">
+  </picture>
+</p>
+
 [English](../../README.md) · **简体中文** · [官网](https://antruly.github.io/uvp/)
 
 # uvp：libuv 驱动、AI 原生的 Web 框架

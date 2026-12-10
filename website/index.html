@@ -12,6 +12,9 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://antruly.github.io/uvp/">
   <meta property="og:image" content="https://antruly.github.io/uvp/media/uvp-cover.svg">
+  <link rel="icon" href="media/uvp-ico.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32.png" sizes="32x32">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="site.css">
   <script src="uvp-i18n.js" defer></script>
   <script src="site.js" defer></script>
@@ -25,7 +28,7 @@
   <header class="site-header" id="top">
     <div class="nav-shell">
       <a class="brand uvp-brand" href="#top" aria-label="uvp home">
-        <span class="uvp-brand-mark" aria-hidden="true"><i>u</i></span>
+        <img class="uvp-brand-mark" src="media/uvp-white.svg" alt="" aria-hidden="true">
         <span class="uvp-brand-word">uvp</span>
         <span class="uvp-brand-caption">libuvcpp services, verified</span>
       </a>
@@ -261,7 +264,7 @@ uvp verify ./svc --port 8080 \
 
   <footer class="site-footer">
     <div class="footer-shell">
-      <div class="footer-brand"><span class="uvp-brand-word">uvp</span><p>AI-native tooling for libuvcpp services.<br>MIT licensed · v0.10.0</p></div>
+      <div class="footer-brand"><img src="media/uvp-white.svg" class="footer-logo" alt="" aria-hidden="true"><span class="uvp-brand-word">uvp</span><p>AI-native tooling for libuvcpp services.<br>MIT licensed · v0.10.0</p></div>
       <div class="footer-links">
         <a href="#quickstart">Quick start</a>
         <a href="https://github.com/Antruly/uvp/tree/main/docs" target="_blank" rel="noopener">Docs</a>

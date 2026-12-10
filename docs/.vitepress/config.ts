@@ -7,8 +7,12 @@ export default defineConfig({
   lang: "en-US",
   base: "/uvp/",
   srcExclude: ["readme/**"],
+  head: [["link", { rel: "icon", href: "/uvp-ico.svg" }]],
   themeConfig: {
+    logo: "/uvp-white.svg",
+    siteTitle: "uvp",
     nav: [
+      { text: "Website", link: "https://antruly.github.io/uvp/" },
       { text: "Get started", link: "/installation" },
       { text: "Reference", link: "/mcp-contracts" },
       { text: "Roadmap", link: "/roadmap" },
