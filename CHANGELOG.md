@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.10.1](https://github.com/Antruly/uvp/compare/uvp-agents-0.10.0...uvp-agents-0.10.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* refresh generated metadata and format the site ([253d454](https://github.com/Antruly/uvp/commit/253d454eef03fe8ce469045cd37aeea11d159393))
+* **release:** allow an explicit milestone marker ([9575398](https://github.com/Antruly/uvp/commit/9575398a6f571e176b3ad573897abb66e13e8ba1))
+* **release:** enforce patch-first version policy ([2aa3d54](https://github.com/Antruly/uvp/commit/2aa3d5472ed5d82d7078f29e76a1cd5599bcb169))
+
+
+### Documentation
+
+* link the Chinese README to the official website ([e92b638](https://github.com/Antruly/uvp/commit/e92b638f014ea0931196e65c0f16622ce13e53c2))
+* use the colour mark in the README ([169eeb9](https://github.com/Antruly/uvp/commit/169eeb97f9b2098330c151c97c4a666355283540))
+
+
+### Continuous Integration
+
+* compile before generating docs ([eb253cb](https://github.com/Antruly/uvp/commit/eb253cb52151a813dd5c51ac06c3c6fb3672a791))
+* pin the Pages actions to named releases ([3b01a44](https://github.com/Antruly/uvp/commit/3b01a44e5ffdadb4d99f5de0acea93d70be8aaed))
+
 ## [0.10.0](https://github.com/Antruly/uvp/compare/uvp-agents-0.9.0...uvp-agents-0.10.0) (2026-11-27)
 
 
