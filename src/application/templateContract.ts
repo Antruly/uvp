@@ -55,5 +55,6 @@ export const templateContract = (uvpVersion: string = PACKAGE_VERSION): Template
     "remove",
     "contract",
     "pack",
+    "init",
   ],
 });

@@ -17,6 +17,7 @@ import {
 } from "../../application/TemplateRegistry.js";
 import { templateContract } from "../../application/templateContract.js";
 import { packTemplatePackage } from "../../application/templatePack.js";
+import { scaffoldTemplatePackage } from "../../application/templateScaffold.js";
 
 /**
  * `uvp template ...`.
@@ -269,6 +270,87 @@ export const templateContractCommand: LocalCommand = {
   },
 };
 
+export const templateInitCommand: LocalCommand = {
+  path: ["template", "init"],
+  summary: "Scaffold a uvp.template/1 package directory.",
+  usage:
+    "uvp template init DIR --id ID --version VERSION --author AUTHOR [--name NAME] " +
+    "[--category CATEGORY] [--framework FRAMEWORK] [--description TEXT] [--license SPDX] " +
+    "[--source URL] [--revision REV] [--force] [--json]",
+  positionals: [{ name: "DIR", description: "Directory to create the package in." }],
+  flags: [
+    stringFlag("id", "ID", "Package id (lowercase slug such as acme-dashboard)."),
+    stringFlag("version", "VERSION", "Package version (SemVer 2.0.0, such as 1.0.0)."),
+    stringFlag("name", "NAME", "Display name; defaults to the id."),
+    stringFlag("category", "CATEGORY", "frontend, backend, fullstack, or module. Default backend."),
+    stringFlag("framework", "FRAMEWORK", "h5, vue3, react, svelte, alpine, or htmx."),
+    stringFlag("description", "TEXT", "One-line package description."),
+    stringFlag("license", "SPDX", "SPDX licence identifier. Default MIT."),
+    stringFlag("author", "AUTHOR", "Provenance author (required)."),
+    stringFlag("source", "URL", "Optional provenance source URL."),
+    stringFlag("revision", "REV", "Optional provenance revision."),
+    booleanFlag("force", "Write into a directory that already contains files."),
+  ],
+  notes: [
+    "Creates template.json, README.md, LICENSE, a small starter C++ service under files/,",
+    "and computes files[] with the same packer as `uvp template pack`.",
+    "The starter uses {{project.name}} and {{project.port}} placeholders and is validated",
+    "before the command succeeds.",
+  ],
+  run: async (context) => {
+    const directory = requirePositional(
+      context.parsed,
+      0,
+      "a package directory",
+      "uvp template init ./acme-dashboard --id acme-dashboard --version 1.0.0 --author Acme",
+    );
+    const id = asString(context.parsed, "id");
+    if (id === undefined)
+      flagError("--id is required.", {
+        usage: "uvp template init DIR --id ID --version VERSION --author AUTHOR",
+      });
+    const version = asString(context.parsed, "version");
+    if (version === undefined)
+      flagError("--version is required.", {
+        usage: "uvp template init DIR --id ID --version VERSION --author AUTHOR",
+      });
+    const author = asString(context.parsed, "author");
+    if (author === undefined)
+      flagError("--author is required.", {
+        usage: "uvp template init DIR --id ID --version VERSION --author AUTHOR",
+      });
+    const name = asString(context.parsed, "name");
+    const category = asString(context.parsed, "category");
+    const framework = asString(context.parsed, "framework");
+    const description = asString(context.parsed, "description");
+    const license = asString(context.parsed, "license");
+    const source = asString(context.parsed, "source");
+    const revision = asString(context.parsed, "revision");
+    let result;
+    try {
+      result = await scaffoldTemplatePackage(directory, {
+        id,
+        version,
+        author,
+        ...(name === undefined ? {} : { name }),
+        ...(category === undefined ? {} : { category }),
+        ...(framework === undefined ? {} : { framework }),
+        ...(description === undefined ? {} : { description }),
+        ...(license === undefined ? {} : { license }),
+        ...(source === undefined ? {} : { source }),
+        ...(revision === undefined ? {} : { revision }),
+        ...(asBoolean(context.parsed, "force") === true ? { force: true } : {}),
+      });
+    } catch (error) {
+      flagError(error instanceof Error ? error.message : String(error), {
+        usage: "uvp template init DIR --id ID --version VERSION --author AUTHOR",
+      });
+    }
+    context.out(JSON.stringify(result, null, 2));
+    return EXIT_OK;
+  },
+};
+
 export const templatePackCommand: LocalCommand = {
   path: ["template", "pack"],
   summary: "Recompute a package's files[] digests and byte counts.",
@@ -492,6 +574,7 @@ export const templateCommands: readonly CommandSpec[] = [
   templateFetchCommand,
   templateRegistryCommand,
   templateContractCommand,
+  templateInitCommand,
   templatePackCommand,
   templateValidateCommand,
   templateImportCommand,

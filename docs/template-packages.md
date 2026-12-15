@@ -18,6 +18,11 @@ running uvp and the discovered libuvcpp: `requires.uvp` and `requires.libuvcpp`
 are checked as SemVer comparator sets, and `requires.features` is assessed with
 the same feature probes `uvp doctor` uses. Each result is `satisfied`, `unmet`, or
 `undetermined`; format validity remains a separate field.
+`uvp template init DIR --id ID --version VERSION --author AUTHOR` scaffolds a
+valid package directory with `template.json`, `README.md`, `LICENSE`, and a
+small C++ starter under `files/`; it computes `files[]` with the same packer as
+`uvp template pack` and validates the result.
+
 `uvp template pack DIR [--check]` recomputes `files[]` path/digest/byte
 entries from `files/` and rewrites only `template.json`; `--check` reports a
 stale manifest without writing. It refuses symlinks and validates the resulting
