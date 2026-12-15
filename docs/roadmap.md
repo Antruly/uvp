@@ -19,7 +19,7 @@ end to end on real libuvcpp.
 
 |     |                                                                                                  |
 | --- | ------------------------------------------------------------------------------------------------ |
-| ✅  | All seven templates generate, build, run, and answer against libuvcpp 1.7.0                      |
+| ✅  | All eight templates generate, build, run, and answer against libuvcpp 1.7.0                      |
 | ✅  | Both discovery routes: CMake package and `pkg-config`, version floor on each                     |
 | ✅  | Feature-to-switch mapping verified by building, not by reading                                   |
 | ✅  | The three-state assessment: `satisfied`, `unmet`, `undetermined`                                 |
@@ -347,7 +347,7 @@ provider's own words, the libuvcpp asked of the image rather than of this host
 cannot be what answered), the probe that must not follow the prefix, the refusal
 of a declaration that could not be read even when the call passed its own
 features, and the restricted report that discloses what it is restricted away
-from. Seven mutation arms were run against them and all seven were caught:
+from. Seven mutation arms were run against them and all eight were caught:
 
 | arm | what it breaks                                                     | tests that fail |
 | --- | ------------------------------------------------------------------ | --------------- |
@@ -1273,7 +1273,7 @@ defect of their own.
 
 Fixing the fourth put the lane's real coverage in view, and the news was worse
 than one flag. CI's libuvcpp was built with `UVCPP_BUILD_WEB`, `UVCPP_BUILD_WEBAPP`
-and `UVCPP_ENABLE_CAPI` and nothing else, while the lane below it builds **all seven
+and `UVCPP_ENABLE_CAPI` and nothing else, while the lane below it builds **all eight
 templates** and the native probe:
 
 - `UVCPP_ENABLE_DB` defaults to `OFF` in libuvcpp, so there was no database module

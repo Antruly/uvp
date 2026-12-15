@@ -103,7 +103,7 @@ describe("the generated CMake makes indirect dependencies resolvable on Linux", 
  * with a transport the others do not have — so it has its own block underneath.
  */
 const WEB_TEMPLATES: readonly TemplateId[] = TEMPLATE_IDS.filter(
-  (template) => template !== "http3-service",
+  (template) => template !== "http3-service" && template !== "capi-service",
 );
 
 describe("the http2 feature reaches the generated service", () => {
@@ -575,10 +575,12 @@ describe("the routes `uvp init` reports", () => {
       [...source.matchAll(/(?:app|server)\.(?:get|post|websocket)\(/gu)].map((match) => match[0]);
 
     const variants: readonly (readonly [TemplateId, readonly UvpFeature[]])[] = [
-      ...TEMPLATE_IDS.map((template): readonly [TemplateId, readonly UvpFeature[]] => [
-        template,
-        template === "http3-service" ? ["tls", "http3"] : [],
-      ]),
+      ...TEMPLATE_IDS.filter((template) => template !== "capi-service").map(
+        (template): readonly [TemplateId, readonly UvpFeature[]] => [
+          template,
+          template === "http3-service" ? ["tls", "http3"] : [],
+        ],
+      ),
       ["rest-api", ["db"]],
     ];
 
@@ -1280,6 +1282,21 @@ describe("composable module rendering", () => {
     expect(source).toContain("#include <net/uvcpp_udp_server.h>");
     expect(source).toContain("uvp_start_tcp_echo();");
     expect(source).toContain("uvp_start_udp_echo();");
+  });
+
+  it("renders the C ABI template as C++ calling uvcpp_c_* entry points", () => {
+    const files = renderTemplate("capi-service", {
+      name: "svc",
+      port: 8080,
+      features: ["capi"],
+    });
+    const source = files.find((file) => file.path === "src/main.cpp")?.content ?? "";
+    expect(source).toContain("#include <capi/uvcpp_c.h>");
+    expect(source).toContain("uvcpp_c_abi_version() != UVCPP_C_ABI_VERSION");
+    expect(source).toContain("uvcpp_c_app_new()");
+    expect(source).toContain('uvcpp_c_app_get(app, "/hello"');
+    expect(source).not.toContain("app.start()");
+    expect(templateRoutes("capi-service", ["capi"])).toEqual(["GET /hello"]);
   });
 
   it("renders compression setup when zlib or brotli is selected", () => {

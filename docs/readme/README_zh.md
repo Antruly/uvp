@@ -149,7 +149,7 @@ libuvcpp —— 于是失败变成一行可读的错误，而不是 libuvcpp 自
 | 任务                                                           | 工具                                                                                                                                                                                                        |
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 检查工具链以及存在哪些 libuvcpp 模块                           | `uvp_doctor`                                                                                                                                                                                                |
-| 生成可编译的工程（7 个模板）                                   | `uvp_workspace_create`                                                                                                                                                                                      |
+| 生成可编译的工程（8 个模板）                                   | `uvp_workspace_create`                                                                                                                                                                                      |
 | 搜索、下载、校验、导入、导出、删除模板包，并从模板包生成工作区 | `uvp_template_search`、`uvp_template_get`、`uvp_template_fetch`、`uvp_template_validate`、`uvp_template_import`、`uvp_template_export`、`uvp_template_remove`；`uvp_workspace_create`（`template_package`） |
 | 用 CMake 配置并编译                                            | `uvp_build`                                                                                                                                                                                                 |
 | 安装并构建生成的 Node 前端应用                                 | `uvp_frontend_build`                                                                                                                                                                                        |
@@ -165,7 +165,10 @@ libuvcpp —— 于是失败变成一行可读的错误，而不是 libuvcpp 自
 | 对比两份验证报告，看清到底哪里变了                             | `uvp_bundle_diff`                                                                                                                                                                                           |
 
 模板：`hello-http`、`rest-api`、`websocket-echo`、`websocket-test`、`soap-service`、
-`static-files`、`http3-service`。
+`static-files`、`http3-service`、`capi-service`。
+
+`capi-service` 是一个 C++ 项目，通过 `uvcpp_c_*` C 接口调用 libuvcpp，而不是
+`uvcpp_web_app`；它需要 `--features capi`，只提供一个 `GET /hello` 路由。
 
 特性：`tls`、`http2`、`http3`、`grpc`、`websocket`、`http-client`、`ws-client`、`socks5`、`tcp`、`udp`、`http-proxy`、`soap`、`db`、`redis`、`capi`、`zlib`、`brotli`、`memory-pool`、`wsdl`、`orm`、`db-mysql`、`db-pgsql`、`db-odbc`、`db-mongodb`。
 每一项都对应真实存在的 libuvcpp CMake 开关和配置宏；这份映射有完整文档，
@@ -232,7 +235,7 @@ configure 之前拒绝。
 
 ## 模板仓库
 
-上面七个模板是内置的。更多模板放在官方仓库
+上面八个模板是内置的。更多模板放在官方仓库
 [Antruly/uvp-templates](https://github.com/Antruly/uvp-templates)，以不可变的
 `uvp.template/1` 包形式发布：清单、许可证、来源说明，以及一棵每个文件都带 SHA-256
 摘要的源码树。uvp 拥有包格式（[docs/template-packages.md](../template-packages.md)）；

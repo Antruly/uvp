@@ -54,6 +54,7 @@ export const TEMPLATE_IDS = [
   "soap-service",
   "static-files",
   "http3-service",
+  "capi-service",
 ] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
 
@@ -86,6 +87,10 @@ export const TEMPLATE_FEATURE_RULES: Partial<
   "http3-service": {
     required: ["tls", "http3"],
     allowed: ["tls", "http3", "http2"],
+  },
+  "capi-service": {
+    required: ["capi"],
+    allowed: ["capi"],
   },
 };
 
@@ -171,6 +176,8 @@ export const templateRoutes = (
         return ["GET /healthz", "GET /", "HEAD /", "GET /*path", "HEAD /*path"];
       case "http3-service":
         return ["GET /hello", "GET /healthz"];
+      case "capi-service":
+        return ["GET /hello"];
     }
   })();
   return [
@@ -2875,6 +2882,66 @@ ${http3CertificateSetup()}${http3Http2Setup(input)}
 }
 `;
 
+/**
+ * The C ABI template.
+ *
+ * This is a C++ project whose functionality is implemented through libuvcpp's
+ * C interface. The translation unit stays C++ (so it uses the same CMake target
+ * and build flags as every other template), but every call into libuvcpp goes
+ * through the `uvcpp_c_*` entry points and the C ABI version is checked before
+ * the app is created. It deliberately does not write C# or another language:
+ * the point is that a C++ caller can use the stable C ABI directly.
+ */
+const capiServiceMain = (input: TemplateInput): string => `#include <capi/uvcpp_c.h>
+${featureGuard(input)}#include <cstdint>
+#include <iostream>
+
+namespace {
+
+void on_hello(void* /*user_data*/, uvcpp_c_req* /*req*/, uvcpp_c_resp* resp,
+              uvcpp_c_next* /*next*/) {
+  uvcpp_c_resp_status(resp, 200);
+  uvcpp_c_resp_json_str(resp, R"({"message":"Hello, AI"})");
+  uvcpp_c_resp_end(resp);
+}
+
+}  // namespace
+
+int main() {
+  if (uvcpp_c_abi_version() != UVCPP_C_ABI_VERSION) {
+    std::cerr << "libuvcpp C ABI version mismatch: header "
+              << UVCPP_C_ABI_VERSION << ", library " << uvcpp_c_abi_version() << "\\n";
+    return 1;
+  }
+
+  uvcpp_c_app* app = uvcpp_c_app_new();
+  if (app == nullptr) {
+    std::cerr << "uvcpp_c_app_new failed\\n";
+    return 1;
+  }
+
+  int rc = uvcpp_c_app_set_host(app, "0.0.0.0");
+  if (rc == UVCPP_C_OK) rc = uvcpp_c_app_set_port(app, ${String(input.port)});
+  if (rc == UVCPP_C_OK) rc = uvcpp_c_app_get(app, "/hello", on_hello, nullptr);
+  if (rc != UVCPP_C_OK) {
+    std::cerr << "C ABI setup failed: " << uvcpp_c_strerror(rc) << "\\n";
+    uvcpp_c_app_free(app);
+    return 1;
+  }
+
+  rc = uvcpp_c_app_start_background(app);
+  if (rc != UVCPP_C_OK) {
+    std::cerr << "C ABI start failed: " << uvcpp_c_strerror(rc) << "\\n";
+    uvcpp_c_app_free(app);
+    return 1;
+  }
+  std::cout << "listening on " << uvcpp_c_app_bound_port(app) << std::endl;
+  uvcpp_c_app_join(app);
+  uvcpp_c_app_free(app);
+  return 0;
+}
+`;
+
 const MAIN_BY_TEMPLATE: Record<TemplateId, (input: TemplateInput) => string> = {
   "hello-http": helloHttpMain,
   "rest-api": restApiMain,
@@ -2883,6 +2950,7 @@ const MAIN_BY_TEMPLATE: Record<TemplateId, (input: TemplateInput) => string> = {
   "soap-service": soapServiceMain,
   "static-files": staticFilesMain,
   "http3-service": http3ServiceMain,
+  "capi-service": capiServiceMain,
 };
 
 /**
@@ -3257,6 +3325,22 @@ refused by \`uvp doctor\`.
 `;
 };
 
+const capiReadme = (input: TemplateInput): string => `
+## C ABI
+
+This is a C++ project that calls libuvcpp through its stable C interface
+(\`<capi/uvcpp_c.h>\`). It checks \`UVCPP_C_ABI_VERSION\` against the library,
+creates an app with \`uvcpp_c_app_new()\`, registers \`GET /hello\`, and starts the
+C-ABI web app in the background. Only \`uvcpp_c_*\` calls belong in this template;
+do not add C# or bindings in another language here.
+
+\`\`\`bash
+curl http://127.0.0.1:${String(input.port)}/hello
+\`\`\`
+
+\`GET /hello\` returns \`{"message":"Hello, AI"}\`.
+`;
+
 /**
  * The section an HTTP/3 workspace's README needs and the others must not carry.
  *
@@ -3403,7 +3487,7 @@ binary's location:
 \`\`\`
 
 ${portNote(template, input)}
-${tlsReadme(input)}${databaseReadme(input)}${redisReadme(input)}${httpClientReadme(input)}${wsClientReadme(input)}${socks5Readme(input)}${httpProxyReadme(input)}${netEchoReadme(input)}${ormCrudReadme(input)}${compressionReadme(input)}${template === "http3-service" ? http3Readme(input) : ""}${frontendReadme(template, input)}
+${tlsReadme(input)}${databaseReadme(input)}${redisReadme(input)}${httpClientReadme(input)}${wsClientReadme(input)}${socks5Readme(input)}${httpProxyReadme(input)}${netEchoReadme(input)}${ormCrudReadme(input)}${compressionReadme(input)}${template === "capi-service" ? capiReadme(input) : ""}${template === "http3-service" ? http3Readme(input) : ""}${frontendReadme(template, input)}
 ## Verify
 
 \`\`\`bash
