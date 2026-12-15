@@ -548,6 +548,42 @@
               ]
             }
           },
+          "module_layout": {
+            "description": "Where application modules are written. `single` (the default) keeps every module in `src/main.cpp`, exactly as earlier versions generated it. `split` writes one header and one source per module under `src/`, and wires `main.cpp`, `CMakeLists.txt`, and `uvp.json` to them. The template's own base routes stay in `main.cpp` in both layouts.",
+            "type": "string",
+            "enum": [
+              "single",
+              "split"
+            ]
+          },
+          "module_files": {
+            "description": "Per-module source overrides for a split layout, as `{module, source}` objects. Naming a module here selects it and implies `module_layout: split`; passing it with an explicit `single` layout is refused. Paths must be unique per source and per derived header, and may not name a generated file such as `src/main.cpp`.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "module": {
+                  "type": "string",
+                  "enum": [
+                    "health",
+                    "echo-log",
+                    "evidence-log",
+                    "websocket-echo",
+                    "static-console"
+                  ]
+                },
+                "source": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Workspace-relative path under `src/`, ending in `.cpp`, with no `..` segments. The header path is derived by replacing `.cpp` with `.h`."
+                }
+              },
+              "required": [
+                "module",
+                "source"
+              ]
+            }
+          },
           "event_payloads": {
             "description": "What the evidence log keeps of a text message payload. `summary` (the default) keeps the length and an FNV-1a hash, so the log can correlate messages without retaining their bodies; `verbatim` keeps the text itself. Recorded in `uvp.json` and reported by `GET /api/events`, and refused unless the `evidence-log` module is selected.",
             "type": "string",
@@ -794,6 +830,42 @@
               ]
             }
           },
+          "module_layout": {
+            "type": "string",
+            "enum": [
+              "single",
+              "split"
+            ]
+          },
+          "module_files": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "health",
+                "echo-log",
+                "evidence-log",
+                "websocket-echo",
+                "static-console"
+              ]
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string"
+                },
+                "header": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "source",
+                "header"
+              ],
+              "additionalProperties": false
+            }
+          },
           "frontends": {
             "type": "array",
             "items": {
@@ -855,6 +927,7 @@
           "workspace_id",
           "path",
           "modules",
+          "module_layout",
           "frontends",
           "files",
           "routes",
