@@ -48,6 +48,19 @@ describe("FEATURE_REQUIREMENTS", () => {
     }
   });
 
+  it("gates the raw TCP and UDP listeners by header existence", () => {
+    expect(FEATURE_REQUIREMENTS.tcp).toEqual({
+      cmakeOptions: ["UVCPP_BUILD_NET"],
+      configSymbols: [],
+      header: "net/uvcpp_tcp_server.h",
+    });
+    expect(FEATURE_REQUIREMENTS.udp).toEqual({
+      cmakeOptions: ["UVCPP_BUILD_NET"],
+      configSymbols: [],
+      header: "net/uvcpp_udp_server.h",
+    });
+  });
+
   it("gates the SOCKS5 server on its header, because net on does not imply the server exists", () => {
     expect(FEATURE_REQUIREMENTS.socks5).toEqual({
       cmakeOptions: ["UVCPP_BUILD_NET"],

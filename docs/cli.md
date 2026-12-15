@@ -193,7 +193,7 @@ asking for it without `evidence-log` is refused rather than quietly ignored. Som
 refused before a file is written: an unknown or repeated name, `websocket-echo`
 without `--features websocket`, `redis-cache` without `redis`, `http-fetch`
 without `http-client`, `ws-probe` without `ws-client`, `socks5-proxy` without
-`socks5`, `static-console` without
+`socks5`, `tcp-echo` without `tcp`, `udp-echo` without `udp`, `static-console` without
 the two modules its page drives, and a module whose exact route the template
 already registers (`health` on `rest-api`, for example). `http3-service` composes no modules at all — it is
 written against `uvcpp_http_server`, and the modules are written against
@@ -227,6 +227,8 @@ The default paths are:
 | `http-fetch`     | `src/modules/http_fetch.cpp`     | `src/modules/http_fetch.h`     |
 | `ws-probe`       | `src/modules/ws_probe.cpp`       | `src/modules/ws_probe.h`       |
 | `socks5-proxy`   | `src/modules/socks5_proxy.cpp`   | `src/modules/socks5_proxy.h`   |
+| `tcp-echo`       | `src/modules/tcp_echo.cpp`       | `src/modules/tcp_echo.h`       |
+| `udp-echo`       | `src/modules/udp_echo.cpp`       | `src/modules/udp_echo.h`       |
 
 Use `--module-file MODULE=PATH` to override one source. The header is derived by
 replacing the final `.cpp` with `.h`:

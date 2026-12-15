@@ -65,6 +65,8 @@ truth. This table is generated from it.
 | `http-client` | `UVCPP_BUILD_WEB`, `UVCPP_WEB_CLIENT`                        | `UVCPP_WEB_ENABLE`, `UVCPP_WEB_CLIENT_ENABLE`                    | `web/uvcpp_http_client.h`      |
 | `ws-client`   | `UVCPP_BUILD_WEB`, `UVCPP_WEB_WS`, `UVCPP_BUILD_WEBAPP`      | `UVCPP_WEB_ENABLE`, `UVCPP_WEB_WS_ENABLE`, `UVCPP_WEBAPP_ENABLE` | `webapp/uvcpp_web_ws_client.h` |
 | `socks5`      | `UVCPP_BUILD_NET`                                            | _(header probe)_                                                 | `net/uvcpp_socks5_server.h`    |
+| `tcp`         | `UVCPP_BUILD_NET`                                            | _(header probe)_                                                 | `net/uvcpp_tcp_server.h`       |
+| `udp`         | `UVCPP_BUILD_NET`                                            | _(header probe)_                                                 | `net/uvcpp_udp_server.h`       |
 | `db`          | `UVCPP_ENABLE_DB`                                            | `UVCPP_DB_ENABLE`                                                | `db`                           |
 | `redis`       | `UVCPP_ENABLE_REDIS`                                         | `UVCPP_REDIS_ENABLE`                                             | `redis/uvcpp_redis.h`          |
 | `grpc`        | _(none)_                                                     | _(none)_                                                         | `grpc`                         |

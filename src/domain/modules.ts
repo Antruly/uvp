@@ -28,6 +28,8 @@ export const UVP_MODULES = [
   "http-fetch",
   "ws-probe",
   "socks5-proxy",
+  "tcp-echo",
+  "udp-echo",
 ] as const;
 
 export type UvpModule = (typeof UVP_MODULES)[number];
@@ -210,6 +212,30 @@ export const UVP_MODULE_DEFINITIONS: Readonly<Record<UvpModule, UvpModuleDefinit
     source: {
       defaultPath: "src/modules/socks5_proxy.cpp",
       install: "uvp_install_socks5_proxy",
+      phase: "routes",
+    },
+  },
+  "tcp-echo": {
+    description: "a loopback TCP echo listener on UVP_TCP_ECHO_PORT (requires --features tcp)",
+    requiresFeatures: ["tcp"],
+    requiresModules: [],
+    routes: [],
+    assets: [],
+    source: {
+      defaultPath: "src/modules/tcp_echo.cpp",
+      install: "uvp_install_tcp_echo",
+      phase: "routes",
+    },
+  },
+  "udp-echo": {
+    description: "a loopback UDP echo listener on UVP_UDP_ECHO_PORT (requires --features udp)",
+    requiresFeatures: ["udp"],
+    requiresModules: [],
+    routes: [],
+    assets: [],
+    source: {
+      defaultPath: "src/modules/udp_echo.cpp",
+      install: "uvp_install_udp_echo",
       phase: "routes",
     },
   },

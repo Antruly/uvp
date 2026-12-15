@@ -347,6 +347,16 @@ export const FEATURE_REQUIREMENTS: Record<UvpFeature, UvpFeatureRequirement> = {
     configSymbols: [],
     header: "net/uvcpp_socks5_server.h",
   },
+  tcp: {
+    cmakeOptions: ["UVCPP_BUILD_NET"],
+    configSymbols: [],
+    header: "net/uvcpp_tcp_server.h",
+  },
+  udp: {
+    cmakeOptions: ["UVCPP_BUILD_NET"],
+    configSymbols: [],
+    header: "net/uvcpp_udp_server.h",
+  },
 };
 
 /** A feature the installed libuvcpp build does not provide. */
