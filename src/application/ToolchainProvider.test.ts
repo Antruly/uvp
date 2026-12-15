@@ -48,6 +48,14 @@ describe("FEATURE_REQUIREMENTS", () => {
     }
   });
 
+  it("gates the HTTP proxy by its header", () => {
+    expect(FEATURE_REQUIREMENTS["http-proxy"]).toEqual({
+      cmakeOptions: ["UVCPP_BUILD_NET"],
+      configSymbols: [],
+      header: "net/uvcpp_http_proxy_server.h",
+    });
+  });
+
   it("gates the raw TCP and UDP listeners by header existence", () => {
     expect(FEATURE_REQUIREMENTS.tcp).toEqual({
       cmakeOptions: ["UVCPP_BUILD_NET"],

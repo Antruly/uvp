@@ -34,6 +34,8 @@ export const UVP_FEATURES = [
   "tcp",
   /** The raw UDP echo listener. */
   "udp",
+  /** The HTTP CONNECT / forward proxy server. */
+  "http-proxy",
   /** SOAP 1.1/1.2 endpoints. */
   "soap",
   /** The database module. */

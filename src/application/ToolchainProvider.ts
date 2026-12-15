@@ -357,6 +357,11 @@ export const FEATURE_REQUIREMENTS: Record<UvpFeature, UvpFeatureRequirement> = {
     configSymbols: [],
     header: "net/uvcpp_udp_server.h",
   },
+  "http-proxy": {
+    cmakeOptions: ["UVCPP_BUILD_NET"],
+    configSymbols: [],
+    header: "net/uvcpp_http_proxy_server.h",
+  },
 };
 
 /** A feature the installed libuvcpp build does not provide. */

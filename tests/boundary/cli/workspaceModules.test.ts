@@ -512,6 +512,40 @@ describe("uvp init raw net echo modules", () => {
   });
 });
 
+describe("uvp init HTTP proxy module", () => {
+  it("writes a loopback HTTP proxy listener module", async () => {
+    const root = await temporaryRoot();
+    const result = await run([
+      "init",
+      root,
+      "--name",
+      "svc",
+      "--template",
+      "hello-http",
+      "--features",
+      "http-proxy",
+      "--modules",
+      "http-proxy",
+      "--module-layout",
+      "split",
+      "--json",
+    ]);
+    expect(result.code, result.stderr).toBe(0);
+    const output = json(result);
+    expectContractOutput(output);
+    expect(output["module_files"]).toEqual({
+      "http-proxy": {
+        source: "src/modules/http_proxy.cpp",
+        header: "src/modules/http_proxy.h",
+      },
+    });
+    const module = await readFile(path.join(root, "src", "modules", "http_proxy.cpp"), "utf8");
+    expect(module).toContain("#include <net/uvcpp_http_proxy_server.h>");
+    expect(module).toContain("UVP_HTTP_PROXY_PORT");
+    expect(module).toContain('server->bind("127.0.0.1"');
+  });
+});
+
 describe("uvp init module layout for a stored package", () => {
   const packageAt = async (root: string): Promise<string> => {
     const dir = path.join(root, "package");

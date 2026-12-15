@@ -86,14 +86,14 @@ writes files and starts nothing. Refuses to overwrite an existing workspace
 unless told to.
 
 `modules` composes uvp's application pieces — `health`, `echo-log`,
-`evidence-log`, `websocket-echo`, `static-console`, `redis-cache`, `http-fetch`, `ws-probe`, `socks5-proxy`, `tcp-echo`, `udp-echo` — into the template. `evidence-log`
+`evidence-log`, `websocket-echo`, `static-console`, `redis-cache`, `http-fetch`, `ws-probe`, `socks5-proxy`, `tcp-echo`, `udp-echo`, `http-proxy` — into the template. `evidence-log`
 records HTTP requests and the messages the `websocket-echo` route receives; a
 WebSocket route a template already serves is not instrumented. Omit it
 to get the template's default: `websocket-test` composes the other four, every
 other template none; `evidence-log` is opt-in everywhere. The result reports the
 resolved `modules` beside `routes`, and records the
 selection in `uvp.json` when it differs from that default. An unknown or repeated
-name, a module whose feature was not requested (`redis-cache` needs `redis`; `http-fetch` needs `http-client`; `ws-probe` needs `ws-client`; `socks5-proxy` needs `socks5`; `tcp-echo` needs `tcp`; `udp-echo` needs `udp`), a module whose composed modules
+name, a module whose feature was not requested (`redis-cache` needs `redis`; `http-fetch` needs `http-client`; `ws-probe` needs `ws-client`; `socks5-proxy` needs `socks5`; `tcp-echo` needs `tcp`; `udp-echo` needs `udp`; `http-proxy` needs `http-proxy`), a module whose composed modules
 are missing, and a module whose exact route the template already serves are
 refused before any file is written.
 
