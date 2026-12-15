@@ -1205,6 +1205,17 @@ describe("split module layout", () => {
     expect(fileAt(files, "CMakeLists.txt")).toContain("src/http/health_api.cpp");
   });
 
+  it("calls the echo log through its header in a split websocket-echo template", () => {
+    // The template's own /echo handler used the single-file PushLog/NowMs helpers
+    // in both layouts; in split layout those names are private to echo_log.cpp,
+    // so main.cpp compiled with two undeclared identifiers.
+    const files = splitFiles("websocket-echo", ["echo-log"], ["websocket"]);
+    const main = fileAt(files, "src/main.cpp");
+    expect(main).toContain("uvp_echo_log_push_text(message);");
+    expect(main).not.toContain("PushLog({NowMs()");
+    expect(main).toContain('#include "modules/echo_log.h"');
+  });
+
   it("keeps the evidence middleware and route in the evidence module", () => {
     const files = splitFiles("websocket-test", ["evidence-log", "websocket-echo"]);
     const main = fileAt(files, "src/main.cpp");

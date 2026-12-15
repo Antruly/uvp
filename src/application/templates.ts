@@ -1874,7 +1874,9 @@ const websocketEchoMain = (input: TemplateInput): string => {
   // selected log has to record them here too; without this hook the log route
   // would answer, truthfully and uselessly, that nothing was ever received.
   const recordText = selectedModules(input).includes("echo-log")
-    ? `      PushLog({NowMs(), "text", message});\n`
+    ? isSplit(input)
+      ? `      uvp_echo_log_push_text(message);\n`
+      : `      PushLog({NowMs(), "text", message});\n`
     : "";
   return `${webPreamble(input, [...extras, ...frontendAppIncludes(input)])}${moduleNamespaceBlock(input)}
 // Registering a WebSocket route implicitly enables WS support, so there is no
