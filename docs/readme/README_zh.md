@@ -167,7 +167,7 @@ libuvcpp —— 于是失败变成一行可读的错误，而不是 libuvcpp 自
 模板：`hello-http`、`rest-api`、`websocket-echo`、`websocket-test`、`soap-service`、
 `static-files`、`http3-service`。
 
-特性：`tls`、`http2`、`http3`、`grpc`、`websocket`、`http-client`、`ws-client`、`socks5`、`tcp`、`udp`、`http-proxy`、`soap`、`db`、`redis`。
+特性：`tls`、`http2`、`http3`、`grpc`、`websocket`、`http-client`、`ws-client`、`socks5`、`tcp`、`udp`、`http-proxy`、`soap`、`db`、`redis`、`capi`、`zlib`、`brotli`、`memory-pool`、`wsdl`、`orm`、`db-mysql`、`db-pgsql`、`db-odbc`、`db-mongodb`。
 每一项都对应真实存在的 libuvcpp CMake 开关和配置宏；这份映射有完整文档，
 包括 libuvcpp 没有对应开关的那一项。
 
@@ -199,6 +199,9 @@ JSON 两者完全一致。在别的模板上声明 `db` 和其它特性一样，
 
 `http-proxy` 会启用 HTTP 代理服务端。`http-proxy` 模块在 `UVP_HTTP_PROXY_PORT`
 （默认 `8081`）上监听 `127.0.0.1`，开启 CONNECT 与绝对 URI 转发，没有认证。
+
+`capi`、`zlib`、`brotli`、`memory-pool`、`wsdl`、`orm`、`db-mysql`、`db-pgsql`、
+`db-odbc`、`db-mongodb` 是构建要求：只记录对应的 libuvcpp 开关和宏，不生成该层代码。
 
 ## 模板仓库
 
