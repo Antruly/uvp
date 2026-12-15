@@ -5,6 +5,7 @@
 ### Features
 
 * **init:** split selected modules into files with per-module output mapping ([#326](https://github.com/Antruly/uvp/issues/326))
+* **init:** move a declared module in a split template package ([#328](https://github.com/Antruly/uvp/issues/328))
 
 ## [0.10.0](https://github.com/Antruly/uvp/compare/uvp-agents-0.9.0...uvp-agents-0.10.0) (2026-11-27)
 
