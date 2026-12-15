@@ -1090,3 +1090,153 @@ describe("frontend app composition", () => {
     expect(withFrontends("hello-http", ["vue3"])).toEqual(withFrontends("hello-http", ["vue3"]));
   });
 });
+
+/**
+ * The split layout is opt-in and must not change the default tree.
+ *
+ * These tests inspect the generated strings because the renderer is the
+ * producer; the toolchain lane later builds the same tree against a real
+ * libuvcpp. Both are needed: a string assertion can say the include and the
+ * install call agree, a build can say the C++ is real.
+ */
+const splitFiles = (
+  template: TemplateId,
+  modules: readonly UvpModule[],
+  features: readonly UvpFeature[] = ["websocket"],
+  moduleFiles?: readonly { module: string; source: string }[],
+) =>
+  renderTemplate(template, {
+    name: "svc",
+    port: 8080,
+    features,
+    modules,
+    layout: "split",
+    ...(moduleFiles === undefined ? {} : { moduleFiles }),
+  });
+
+const fileAt = (files: readonly { path: string; content: string }[], path: string): string => {
+  const file = files.find((entry) => entry.path === path);
+  if (file === undefined) throw new Error(`missing generated file ${path}`);
+  return file.content;
+};
+
+describe("split module layout", () => {
+  it("writes one header and one source per selected module", () => {
+    const files = splitFiles("websocket-test", [
+      "health",
+      "echo-log",
+      "websocket-echo",
+      "static-console",
+    ]);
+    for (const path of [
+      "src/modules/health.h",
+      "src/modules/health.cpp",
+      "src/modules/echo_log.h",
+      "src/modules/echo_log.cpp",
+      "src/modules/websocket_echo.h",
+      "src/modules/websocket_echo.cpp",
+      "src/modules/static_console.h",
+      "src/modules/static_console.cpp",
+    ]) {
+      expect(
+        files.some((file) => file.path === path),
+        path,
+      ).toBe(true);
+    }
+    expect(files.some((file) => file.path === "src/modules/evidence_log.cpp")).toBe(false);
+  });
+
+  it("wires main, CMake and uvp.json to the written files", () => {
+    const files = splitFiles("websocket-test", [
+      "health",
+      "echo-log",
+      "websocket-echo",
+      "static-console",
+    ]);
+    const main = fileAt(files, "src/main.cpp");
+    expect(main).toContain('#include "modules/health.h"');
+    expect(main).toContain('#include "modules/echo_log.h"');
+    expect(main).toContain("uvp_install_health(app);");
+    expect(main).toContain("uvp_install_echo_log(app);");
+    expect(main).toContain("uvp_install_websocket_echo(app);");
+    expect(main).toContain("uvp_install_static_console(app);");
+    expect(main).not.toContain('app.get("/healthz"');
+    expect(main).not.toContain('app.get("/api/echo-log"');
+
+    const cmake = fileAt(files, "CMakeLists.txt");
+    for (const path of [
+      "src/main.cpp",
+      "src/modules/health.cpp",
+      "src/modules/echo_log.cpp",
+      "src/modules/websocket_echo.cpp",
+      "src/modules/static_console.cpp",
+    ]) {
+      expect(cmake, path).toContain(path);
+    }
+    expect(cmake).toContain("target_include_directories(svc PRIVATE");
+
+    const manifest = JSON.parse(fileAt(files, "uvp.json")) as Record<string, unknown>;
+    expect(manifest["module_layout"]).toBe("split");
+    expect(manifest["module_files"]).toEqual({
+      health: { source: "src/modules/health.cpp", header: "src/modules/health.h" },
+      "echo-log": { source: "src/modules/echo_log.cpp", header: "src/modules/echo_log.h" },
+      "websocket-echo": {
+        source: "src/modules/websocket_echo.cpp",
+        header: "src/modules/websocket_echo.h",
+      },
+      "static-console": {
+        source: "src/modules/static_console.cpp",
+        header: "src/modules/static_console.h",
+      },
+    });
+  });
+
+  it("honours a custom source path and includes the derived header", () => {
+    const files = splitFiles(
+      "hello-http",
+      ["health"],
+      [],
+      [{ module: "health", source: "src/http/health_api.cpp" }],
+    );
+    const main = fileAt(files, "src/main.cpp");
+    expect(main).toContain('#include "http/health_api.h"');
+    expect(files.some((file) => file.path === "src/http/health_api.cpp")).toBe(true);
+    expect(files.some((file) => file.path === "src/http/health_api.h")).toBe(true);
+    expect(fileAt(files, "CMakeLists.txt")).toContain("src/http/health_api.cpp");
+  });
+
+  it("keeps the evidence middleware and route in the evidence module", () => {
+    const files = splitFiles("websocket-test", ["evidence-log", "websocket-echo"]);
+    const main = fileAt(files, "src/main.cpp");
+    const evidence = fileAt(files, "src/modules/evidence_log.cpp");
+    const websocket = fileAt(files, "src/modules/websocket_echo.cpp");
+    expect(main).toContain("uvp_install_evidence_log(app);");
+    expect(main).not.toContain("app.use([](uvcpp_web_request& req");
+    expect(evidence).toContain("app.use([](uvcpp_web_request& req");
+    expect(evidence).toContain('app.get("/api/events"');
+    expect(evidence).toContain("uvp_evidence_record_text");
+    expect(websocket).toContain("uvp_evidence_record_text(message);");
+    expect(websocket).toContain("uvp_evidence_record_binary(data, len);");
+  });
+
+  it("leaves the default single layout byte-identical and records no split fields", () => {
+    const omitted = renderTemplate("websocket-test", {
+      name: "svc",
+      port: 8080,
+      features: ["websocket"],
+      modules: ["health", "echo-log"],
+    });
+    const explicit = renderTemplate("websocket-test", {
+      name: "svc",
+      port: 8080,
+      features: ["websocket"],
+      modules: ["health", "echo-log"],
+      layout: "single",
+    });
+    expect(explicit).toEqual(omitted);
+    expect(omitted.some((file) => file.path.startsWith("src/modules/"))).toBe(false);
+    const manifest = JSON.parse(fileAt(omitted, "uvp.json")) as Record<string, unknown>;
+    expect(manifest["module_layout"]).toBeUndefined();
+    expect(manifest["module_files"]).toBeUndefined();
+  });
+});

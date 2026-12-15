@@ -17,8 +17,13 @@ import {
 import {
   UVP_MODULE_DEFINITIONS,
   defaultModules,
+  isUvpModuleLayout,
+  resolveModuleFiles,
   resolveModules,
   type UvpModule,
+  type UvpModuleFileAssignment,
+  type UvpModuleFileMap,
+  type UvpModuleLayout,
 } from "../domain/modules.js";
 import { frontendAppFiles, NODE_ENGINES } from "./frontendApps.js";
 import { frontendFiles, frontendSelector } from "./frontends.js";
@@ -259,6 +264,30 @@ export interface TemplateInput {
    * parsing the selection again, so one boundary owns the interpretation.
    */
   readonly frontendApp?: UvpFrontendApp;
+  /**
+   * Whether the workspace's modules are rendered into `main.cpp` or one file
+   * each.
+   *
+   * Absent means `single`, which is the layout every workspace had before this
+   * option existed: the same inputs must render the same bytes.
+   */
+  readonly layout?: UvpModuleLayout;
+  /**
+   * Per-module source overrides, as `--module-file MODULE=PATH` parsed them.
+   *
+   * Meaningful only in a split layout; `uvp init` derives the header path from
+   * each source and refuses a collision before rendering. They are carried as
+   * plain data rather than a map so the order the caller typed is available to
+   * the error message that reports a duplicate.
+   */
+  readonly moduleFiles?: readonly UvpModuleFileAssignment[];
+  /**
+   * The resolved source/header map, written by `renderTemplate`.
+   *
+   * Fragments read it rather than deriving the header again, so the file that
+   * is included is the file that is written.
+   */
+  readonly resolvedModuleFiles?: Readonly<Partial<Record<UvpModule, UvpModuleFileMap>>>;
 }
 
 /** The static page sets this render composes, in the vocabulary's canonical order. */
@@ -277,6 +306,78 @@ export interface GeneratedFile {
   readonly path: string;
   readonly content: string;
 }
+
+/** Whether this render puts each module in its own translation unit. */
+const isSplit = (input: TemplateInput): boolean => input.layout === "split";
+
+/** The modules whose source is a separate file, in the vocabulary's order. */
+const splitModules = (input: TemplateInput): readonly UvpModule[] =>
+  isSplit(input)
+    ? selectedModules(input).filter((module) => UVP_MODULE_DEFINITIONS[module].source !== undefined)
+    : [];
+
+/** The resolved source/header map this render writes. */
+const resolvedFilesOf = (
+  input: TemplateInput,
+): Readonly<Partial<Record<UvpModule, UvpModuleFileMap>>> =>
+  input.resolvedModuleFiles ??
+  (isSplit(input) ? resolveModuleFiles(selectedModules(input), input.moduleFiles ?? []) : {});
+
+/**
+ * The path an include directive names for a workspace file.
+ *
+ * The generated CMake puts `src/` on the include path, so `src/modules/x.h`
+ * is included as `modules/x.h`. Root-relative includes mean a module nested in
+ * its own directory can still include a sibling without counting `..` segments,
+ * which is what a caller's custom path makes likely.
+ */
+const includePathOf = (header: string): string => header.replace(/^src\//u, "");
+
+/** A header's include guard, derived from its module and unique path. */
+const includeGuardOf = (module: UvpModule, header: string): string =>
+  `UVP_MODULE_${module.replace(/[^A-Za-z0-9]+/gu, "_").toUpperCase()}_${header
+    .replace(/^src\//u, "")
+    .replace(/[^A-Za-z0-9]+/gu, "_")
+    .toUpperCase()}_GUARD`;
+
+/** The install calls a phase contributes, in canonical order, or "". */
+const moduleInstallBlock = (input: TemplateInput, phase: string): string => {
+  if (!isSplit(input)) return "";
+  const calls = splitModules(input)
+    .filter((module) => UVP_MODULE_DEFINITIONS[module].source?.phase === phase)
+    .map((module) => `  ${UVP_MODULE_DEFINITIONS[module].source?.install ?? ""}(app);\n`)
+    .join("");
+  return calls === "" ? "" : calls;
+};
+
+/**
+ * The install calls that must precede the template's own routes.
+ *
+ * `before-routes` is the evidence middleware and `routes` are ordinary handlers.
+ * Both are registered before the base routes because exact-path registration
+ * order does not matter and this keeps the generated `main` readable as "set up
+ * the app, install what observes it, then serve".
+ */
+const moduleInstallPrefix = (input: TemplateInput): string =>
+  moduleInstallBlock(input, "before-routes") + moduleInstallBlock(input, "routes");
+
+/** The install calls that must follow every route, or "". */
+const moduleInstallSuffix = (input: TemplateInput): string =>
+  moduleInstallBlock(input, "after-routes");
+
+/**
+ * The headers `main.cpp` includes for its modules, in canonical order.
+ *
+ * In a split workspace the header carries the install declaration and whatever
+ * the other selected modules call; `main` needs nothing else from the module.
+ */
+const splitModuleIncludes = (input: TemplateInput): readonly string[] => {
+  const files = resolvedFilesOf(input);
+  return splitModules(input).flatMap((module) => {
+    const file = files[module];
+    return file === undefined ? [] : [`#include "${includePathOf(file.header)}"`];
+  });
+};
 
 /**
  * A compile-time guard.
@@ -327,6 +428,16 @@ ${[...switches]
 #
 set(UVP_REQUESTED_FEATURES ${input.features.join(";")})`;
 
+  // In a split workspace every module is a listed translation unit. The list is
+  // explicit rather than a glob for the reason the issue gives: a glob makes the
+  // generated project's contents depend on what is on disk at configure time,
+  // and a file the manifest does not name would still compile.
+  const moduleSources = splitModules(input).map((module) => resolvedFilesOf(input)[module]?.source);
+  const sourceList = ["src/main.cpp", ...moduleSources]
+    .filter((path): path is string => path !== undefined)
+    .map((path) => `  ${path}\n`)
+    .join("");
+
   return `cmake_minimum_required(VERSION 3.20)
 project(${input.name} LANGUAGES CXX)
 
@@ -366,8 +477,15 @@ endif()
 message(STATUS "uvp: libuvcpp via \${UVP_UVCPP_ROUTE}")
 
 add_executable(${input.name}
-  src/main.cpp
-)
+${sourceList})${
+    moduleSources.length === 0
+      ? ""
+      : `
+# Module headers include each other by their path below src/, so src/ is on the
+# include path. The paths here are the manifest's, not this file's own choice.
+target_include_directories(${input.name} PRIVATE "\${CMAKE_CURRENT_SOURCE_DIR}/src")
+`
+  }
 
 # The manifest names the executable, and uvp resolves it as build/<name>.
 # Multi-configuration generators (Visual Studio, Xcode) would otherwise append a
@@ -635,6 +753,9 @@ const moduleIncludes = (
   input: TemplateInput,
   options: { readonly except?: readonly string[] } = {},
 ): readonly string[] => {
+  // In a split workspace each module's includes live in its own translation
+  // unit; `main.cpp` gains one include per module header instead.
+  if (isSplit(input)) return [...splitModuleIncludes(input)];
   const lines: string[] = [];
   for (const module of selectedModules(input)) {
     for (const line of MODULE_INCLUDES[module]) {
@@ -643,6 +764,178 @@ const moduleIncludes = (
     }
   }
   return lines;
+};
+
+/**
+ * The includes a module's own translation unit needs.
+ *
+ * The header is included first so a header that is not self-contained fails in
+ * its own file rather than in whichever module happened to include it first.
+ * Feature guards stay in `main.cpp`: they are a statement about the workspace,
+ * and repeating them in five files would mean one of them could be edited.
+ */
+const moduleUnitPreamble = (input: TemplateInput, module: UvpModule, header: string): string => {
+  const files = resolvedFilesOf(input);
+  const ownHeader = files[module]?.header ?? header;
+  const lines = [`#include "${includePathOf(ownHeader)}"`];
+  // The header declares the install function in terms of `uvcpp_web_app`, which
+  // it includes, so the unit does not repeat that include. The request and
+  // response types are named by the handlers below and come in by name.
+  lines.push("#include <webapp/uvcpp_web_request.h>", "#include <webapp/uvcpp_web_response.h>");
+  if (module === "websocket-echo") lines.push("#include <webapp/uvcpp_web_ws.h>");
+  lines.push(...MODULE_INCLUDES[module]);
+  if (module === "websocket-echo") lines.push("#include <iostream>");
+  lines.push("", "using namespace uvcpp;", "");
+  return `${[...new Set(lines)].join("\n")}\n`;
+};
+
+/**
+ * The cross-module helpers a module's own header declares.
+ *
+ * A module may call another only when that other is selected, and only through
+ * a declared function: the whole point of the split is that a module's state
+ * stays in its own translation unit, and a header that exported `g_log` would
+ * make the two files one file with a seam.
+ */
+const MODULE_HEADER_EXPORTS: Readonly<Record<UvpModule, readonly string[]>> = {
+  health: [],
+  "echo-log": [
+    "void uvp_echo_log_push_text(const std::string& text);",
+    "void uvp_echo_log_push_binary(const uint8_t* data, size_t len);",
+  ],
+  "evidence-log": [
+    "void uvp_evidence_record_text(const std::string& text);",
+    "void uvp_evidence_record_binary(const uint8_t* data, size_t len);",
+  ],
+  "websocket-echo": [],
+  "static-console": [],
+};
+
+/**
+ * Which cross-module functions a module's unit includes.
+ *
+ * `websocket-echo` is the only consumer today: it records into whichever logs
+ * the workspace selected. The list is written here rather than inferred so a
+ * module that starts calling another has to say so.
+ */
+const moduleUnitIncludes = (input: TemplateInput, module: UvpModule): readonly string[] => {
+  if (module !== "websocket-echo") return [];
+  const files = resolvedFilesOf(input);
+  const selected = selectedModules(input);
+  const lines: string[] = [];
+  for (const dependency of ["echo-log", "evidence-log"] as const) {
+    const file = files[dependency];
+    if (selected.includes(dependency) && file !== undefined) {
+      lines.push(`#include "${includePathOf(file.header)}"`);
+    }
+  }
+  return lines;
+};
+
+/**
+ * A module's generated header.
+ *
+ * It declares the install function and, for a log, the push functions another
+ * module calls. Nothing here names module state: the declarations are the whole
+ * cross-module contract, and a caller that needed more would be asking for the
+ * two files to become one.
+ */
+const moduleHeader = (input: TemplateInput, module: UvpModule): string => {
+  const definition = UVP_MODULE_DEFINITIONS[module];
+  const file = resolvedFilesOf(input)[module];
+  const header = file?.header ?? definition.source?.defaultPath ?? "";
+  const guard = includeGuardOf(module, header);
+  const declaresPush = MODULE_HEADER_EXPORTS[module].length > 0;
+  // The push declarations take `std::string` and `uint8_t`; the install
+  // declaration takes `uvcpp_web_app`, which the web-app header defines. Both
+  // are included here so the header is self-contained: a module unit includes
+  // it first, and would otherwise fail in its own file.
+  const standardIncludes = declaresPush ? "#include <cstdint>\n#include <string>\n\n" : "";
+  return `#ifndef ${guard}
+#define ${guard}
+
+#include <webapp/uvcpp_web_app.h>
+${standardIncludes}/** Install the ${module} module into a web app. */
+void ${definition.source?.install ?? ""}(uvcpp::uvcpp_web_app& app);
+${MODULE_HEADER_EXPORTS[module].map((line) => `\n${line}`).join("")}
+#endif  // ${guard}
+`;
+};
+
+/**
+ * The state a module's unit owns.
+ *
+ * `echo-log` and `evidence-log` carry their storage; the others carry none. The
+ * body is the same data the single-file renderer puts above `main`, which is
+ * what makes the two layouts observably identical rather than two
+ * implementations. It stays in an anonymous namespace: only the functions
+ * declared in the module header are part of the cross-file contract.
+ */
+const splitModuleState = (input: TemplateInput, module: UvpModule): string => {
+  const body = (() => {
+    switch (module) {
+      case "health":
+      case "static-console":
+      case "websocket-echo":
+        return "";
+      case "echo-log":
+        return ECHO_LOG_DECLARATIONS;
+      case "evidence-log":
+        // The text-summary helper is emitted whenever the module exists. The
+        // websocket module is the only caller today, but the record function
+        // below uses it too; basing the helper on that caller makes a workspace
+        // with evidence-log alone fail to compile.
+        return `${evidenceLogDeclarations(eventPayloadsOf(input))}${evidenceMessageHelpers(
+          eventPayloadsOf(input),
+        )}`;
+    }
+  })();
+  return body === "" ? "" : `\nnamespace {\n${body}\n}  // namespace\n`;
+};
+
+/**
+ * The functions a module exports to another selected module.
+ *
+ * They are deliberately outside the anonymous namespace: the header declares
+ * them with external linkage, and a definition inside the namespace would be a
+ * different, internal function that the caller cannot link to. Their bodies can
+ * still use the anonymous-namespace state above, because they are in the same
+ * translation unit.
+ */
+const splitModuleExports = (input: TemplateInput, module: UvpModule): string => {
+  switch (module) {
+    case "echo-log":
+      return `${echoLogPushFunctions()}`;
+    case "evidence-log":
+      return `${evidencePushFunctions(input, false)}`;
+    case "health":
+    case "static-console":
+    case "websocket-echo":
+      return "";
+  }
+};
+
+/**
+ * A module's own translation unit.
+ *
+ * The include of its own header is first, so a header that is not
+ * self-contained fails here rather than in whichever module included it first.
+ * The unit's includes follow, then its state, then its exported helpers, then
+ * the install function whose body is the phase's registrations.
+ */
+const moduleUnit = (input: TemplateInput, module: UvpModule): string => {
+  const definition = UVP_MODULE_DEFINITIONS[module];
+  const install = definition.source?.install ?? "";
+  const files = resolvedFilesOf(input);
+  const header = files[module]?.header ?? definition.source?.defaultPath ?? "";
+  const preamble = moduleUnitPreamble(input, module, header);
+  const dependencies = moduleUnitIncludes(input, module)
+    .map((line) => `${line}\n`)
+    .join("");
+  return `${preamble}${dependencies}
+${splitModuleState(input, module)}${splitModuleExports(input, module)}void ${install}(uvcpp_web_app& app) {
+${splitInstallBody(input, module)}}
+`;
 };
 
 /**
@@ -905,7 +1198,66 @@ const EVIDENCE_MIDDLEWARE = `
   });`;
 
 const evidenceMiddleware = (input: TemplateInput): string =>
-  selectedModules(input).includes("evidence-log") ? EVIDENCE_MIDDLEWARE : "";
+  !isSplit(input) && selectedModules(input).includes("evidence-log") ? EVIDENCE_MIDDLEWARE : "";
+
+/**
+ * The echo log's push functions, for a split workspace.
+ *
+ * The single-file renderer calls `PushLog` directly because it lives in the same
+ * unit; a split workspace declares these in `echo_log.h` and another module
+ * calls them. The body is the same two facts — what arrived, and when — so the
+ * HTTP response and the console see identical entries in either layout.
+ */
+const echoLogPushFunctions = (): string => `
+void uvp_echo_log_push_text(const std::string& text) {
+  PushLog({NowMs(), "text", text});
+}
+
+void uvp_echo_log_push_binary(const uint8_t* data, size_t len) {
+  PushLog({NowMs(), "binary", HexSummary(data, len)});
+}
+`;
+
+/**
+ * The evidence log's push functions, for a split workspace.
+ *
+ * They exist for the same reason as the echo log's, and they apply the payload
+ * policy here rather than in the caller: `websocket-echo` passes the text, and
+ * whether that text is retained is this module's decision — which is the whole
+ * reason the policy is a property of the evidence log.
+ */
+const evidencePushFunctions = (input: TemplateInput, withMessageHelpers: boolean): string => {
+  const textPayload = eventPayloadsOf(input) === "summary" ? "EvidenceTextSummary(text)" : "text";
+  return `${
+    withMessageHelpers ? evidenceMessageHelpers(eventPayloadsOf(input)) : ""
+  }void uvp_evidence_record_text(const std::string& text) {
+  RecordEvidence({EvidenceNowMs(), "message", "", "", 0, -1, "received", "text",
+                  ${textPayload}, text.size(), true});
+}
+
+void uvp_evidence_record_binary(const uint8_t* data, size_t len) {
+  RecordEvidence({EvidenceNowMs(), "message", "", "", 0, -1, "received", "binary",
+                  EvidenceHexSummary(data, len), len, true});
+}
+`;
+};
+
+/**
+ * The install body a phase contributes in a split workspace.
+ *
+ * For `evidence-log` the middleware is the install body's first and only
+ * statement; for the other modules the route registration is. Keeping this
+ * per-phase rather than per-module means the renderer never decides order by
+ * composition order, which the issue singles out as the correctness risk.
+ */
+const splitInstallBody = (input: TemplateInput, module: UvpModule): string => {
+  if (module !== "evidence-log") return MODULE_ROUTES[module](input);
+  return (
+    EVIDENCE_MIDDLEWARE +
+    "\n\n  // The read-only endpoint reports the events the middleware records.\n" +
+    evidenceLogRoute(input)
+  );
+};
 
 /**
  * The declarations a selection puts above `main`, wrapped only when there are
@@ -913,9 +1265,11 @@ const evidenceMiddleware = (input: TemplateInput): string =>
  *
  * An empty anonymous namespace would be legal C++ and a line every reader of a
  * `hello-http --modules health` project would have to account for; the whole
- * block is omitted instead.
+ * block is omitted instead. In a split workspace every module owns its own
+ * translation unit, so this block is empty by construction.
  */
 const moduleNamespaceBlock = (input: TemplateInput): string => {
+  if (isSplit(input)) return "";
   const modules = selectedModules(input);
   const evidence = modules.includes("evidence-log")
     ? evidenceLogDeclarations(eventPayloadsOf(input)) +
@@ -1033,17 +1387,31 @@ const websocketEchoRoute = (input: TemplateInput): string => {
   const modules = selectedModules(input);
   const logs = modules.includes("echo-log");
   const evidence = modules.includes("evidence-log");
-  const recordText = logs ? `      PushLog({NowMs(), "text", message});\n` : "";
-  const recordBinary = logs ? `      PushLog({NowMs(), "binary", HexSummary(data, len)});\n` : "";
-  const evidenceTextPayload =
-    eventPayloadsOf(input) === "summary" ? "EvidenceTextSummary(message)" : "message";
+  // A split workspace calls the other modules through the header functions; the
+  // single-file renderer calls local helpers. Both record the same facts.
+  const recordText = logs
+    ? isSplit(input)
+      ? `      uvp_echo_log_push_text(message);\n`
+      : `      PushLog({NowMs(), "text", message});\n`
+    : "";
+  const recordBinary = logs
+    ? isSplit(input)
+      ? `      uvp_echo_log_push_binary(data, len);\n`
+      : `      PushLog({NowMs(), "binary", HexSummary(data, len)});\n`
+    : "";
   const evidenceText = evidence
-    ? `      RecordEvidence({EvidenceNowMs(), "message", "", "", 0, -1, "received", "text",\n` +
-      `                      ${evidenceTextPayload}, message.size(), true});\n`
+    ? isSplit(input)
+      ? `      uvp_evidence_record_text(message);\n`
+      : `      RecordEvidence({EvidenceNowMs(), "message", "", "", 0, -1, "received", "text",\n` +
+        `                      ${
+          eventPayloadsOf(input) === "summary" ? "EvidenceTextSummary(message)" : "message"
+        }, message.size(), true});\n`
     : "";
   const evidenceBinary = evidence
-    ? `      RecordEvidence({EvidenceNowMs(), "message", "", "", 0, -1, "received", "binary",\n` +
-      `                      EvidenceHexSummary(data, len), len, true});\n`
+    ? isSplit(input)
+      ? `      uvp_evidence_record_binary(data, len);\n`
+      : `      RecordEvidence({EvidenceNowMs(), "message", "", "", 0, -1, "received", "binary",\n` +
+        `                      EvidenceHexSummary(data, len), len, true});\n`
     : "";
   return `
   app.websocket("/ws", [](uvcpp_web_ws_request& ws) {
@@ -1146,9 +1514,11 @@ const MODULE_ROUTES: Readonly<Record<UvpModule, (input: TemplateInput) => string
 
 /** The route registrations a selection adds to a template, in canonical order. */
 const moduleRouteBlock = (input: TemplateInput): string =>
-  selectedModules(input)
-    .map((module) => MODULE_ROUTES[module](input))
-    .join("");
+  isSplit(input)
+    ? ""
+    : selectedModules(input)
+        .map((module) => MODULE_ROUTES[module](input))
+        .join("");
 
 const helloHttpMain = (input: TemplateInput): string =>
   `${webPreamble(input, [...moduleIncludes(input), ...frontendAppIncludes(input)])}${moduleNamespaceBlock(input)}
@@ -1159,12 +1529,12 @@ const helloHttpMain = (input: TemplateInput): string =>
 // response is the normal case; calling it would pass the request on to the next
 // matching handler.
 int main() {
-${webAppSetup(input)}
+${webAppSetup(input)}${moduleInstallPrefix(input)}
   app.get("/hello", [](uvcpp_web_request&, uvcpp_web_response& resp, uvcpp_web_next) {
     resp.status(200).json_str(R"({"message":"Hello, AI"})");
     resp.end();
   });
-${moduleRouteBlock(input)}${frontendStaticRoute("hello-http", input)}${webTail(input)}`;
+${moduleRouteBlock(input)}${moduleInstallSuffix(input)}${frontendStaticRoute("hello-http", input)}${webTail(input)}`;
 
 /**
  * `rest-api`'s store, chosen by whether the workspace declared the `db` module.
@@ -1211,7 +1581,7 @@ std::string JsonItem(const std::string& id, const std::string& value) {
 }  // namespace
 
 int main() {
-${webAppSetup(input)}
+${webAppSetup(input)}${moduleInstallPrefix(input)}
   app.get("/healthz", [](uvcpp_web_request&, uvcpp_web_response& resp, uvcpp_web_next) {
     resp.status(200).json_str(R"({"status":"ok"})");
     resp.end();
@@ -1249,7 +1619,7 @@ ${webAppSetup(input)}
     resp.status(200).json_str(JsonItem(found->first, found->second));
     resp.end();
   });
-${moduleRouteBlock(input)}${frontendStaticRoute("rest-api", input)}${webTail(input)}`;
+${moduleRouteBlock(input)}${moduleInstallSuffix(input)}${frontendStaticRoute("rest-api", input)}${webTail(input)}`;
 
 /**
  * The db module's headers, as the database-backed template includes them.
@@ -1313,7 +1683,7 @@ const char* const kSelectOne = "SELECT id, value FROM items WHERE id = ?";
 }  // namespace
 
 int main() {
-${webAppSetup(input)}
+${webAppSetup(input)}${moduleInstallPrefix(input)}
   // Where the database is, from the environment. A generated service cannot know
   // where a deployment keeps its database, and a path hardcoded in generated
   // source is how a template ends up wrong in every environment but the one it
@@ -1490,7 +1860,7 @@ ${webAppSetup(input)}
                resp.end();
              }
            });
-${moduleRouteBlock(input)}${frontendStaticRoute("rest-api", input)}${webTail(input)}`;
+${moduleRouteBlock(input)}${moduleInstallSuffix(input)}${frontendStaticRoute("rest-api", input)}${webTail(input)}`;
 
 const websocketEchoMain = (input: TemplateInput): string => {
   // The template's own handler uses the connection type, so its header is
@@ -1511,7 +1881,7 @@ const websocketEchoMain = (input: TemplateInput): string => {
 // separate enable call. The connection outlives this handler, and the framework
 // owns it — never delete it.
 int main() {
-${webAppSetup(input)}
+${webAppSetup(input)}${moduleInstallPrefix(input)}
   app.get("/healthz", [](uvcpp_web_request&, uvcpp_web_response& resp, uvcpp_web_next) {
     resp.status(200).json_str(R"({"status":"ok"})");
     resp.end();
@@ -1527,7 +1897,7 @@ ${recordText}      conn->send_text(message.data(), message.size());
       std::cout << "closed: " << static_cast<int>(code) << " " << reason << "\\n" << std::flush;
     });
   });
-${moduleRouteBlock(input)}${frontendStaticRoute("websocket-echo", input)}${webTail(input)}`;
+${moduleRouteBlock(input)}${moduleInstallSuffix(input)}${frontendStaticRoute("websocket-echo", input)}${webTail(input)}`;
 };
 
 const websocketTestMain = (input: TemplateInput): string => {
@@ -1563,8 +1933,8 @@ const websocketTestMain = (input: TemplateInput): string => {
 ${description}int main() {
   // Size libuv's pool before the first submission; 0 means one per CPU.
   uvcpp_set_threadpool_size(0);
-${webAppSetup(input)}
-${moduleRouteBlock(input)}${frontendStaticRoute("websocket-test", input)}
+${webAppSetup(input)}${moduleInstallPrefix(input)}
+${moduleRouteBlock(input)}${moduleInstallSuffix(input)}${frontendStaticRoute("websocket-test", input)}
 ${webTail(input)}`;
 };
 
@@ -1654,14 +2024,14 @@ std::string QuoteEnvelope(const std::string& symbol) {
 // Both the header and the envelope body are the caller's to validate; this
 // template answers every request so that the transport is what gets exercised.
 int main() {
-${webAppSetup(input)}
+${webAppSetup(input)}${moduleInstallPrefix(input)}
   app.post("/ws", [](uvcpp_web_request&, uvcpp_web_response& resp, uvcpp_web_next) {
     resp.status(200);
     resp.set_header("content-type", "text/xml; charset=utf-8");
     resp.body(QuoteEnvelope("ACME"));
     resp.end();
   });
-${moduleRouteBlock(input)}${frontendStaticRoute("soap-service", input)}${webTail(input)}`;
+${moduleRouteBlock(input)}${moduleInstallSuffix(input)}${frontendStaticRoute("soap-service", input)}${webTail(input)}`;
 
 const staticFilesMain = (input: TemplateInput): string =>
   `${webPreamble(input, moduleIncludes(input))}${moduleNamespaceBlock(input)}
@@ -1676,7 +2046,7 @@ const staticFilesMain = (input: TemplateInput): string =>
 // is printed at startup. Keep the root inside the workspace; a static root
 // computed from user input is how directory traversal happens.
 int main() {
-${webAppSetup(input)}
+${webAppSetup(input)}${moduleInstallPrefix(input)}
   app.get("/healthz", [](uvcpp_web_request&, uvcpp_web_response& resp, uvcpp_web_next) {
     resp.status(200).json_str(R"({"status":"ok"})");
     resp.end();
@@ -1686,7 +2056,7 @@ ${webAppSetup(input)}
 
   std::cout << "serving ./public — start this binary from the project root, or "
                "static routes will return 500\\n" << std::flush;
-${moduleRouteBlock(input)}${webTail(input)}`;
+${moduleRouteBlock(input)}${moduleInstallSuffix(input)}${webTail(input)}`;
 
 /**
  * The preamble of the one template that does not use `uvcpp_web_app`.
@@ -1930,6 +2300,13 @@ const manifest = (input: TemplateInput, template: TemplateId): string => {
     frontendApp === undefined
       ? selectedFrontends(input)
       : [...selectedFrontends(input), frontendApp];
+  // A split workspace records where each module actually went. The map is the
+  // renderer's own, so a reader sees the files that were written rather than the
+  // defaults they might have been. `single` records nothing, because every
+  // workspace before this option existed has the same shape and a field saying
+  // so would change bytes that are meant to be unchanged.
+  const moduleFiles = isSplit(input) ? resolvedFilesOf(input) : {};
+  const recordsFiles = Object.keys(moduleFiles).length > 0;
   return `${JSON.stringify(
     {
       uvp: 1,
@@ -1939,6 +2316,8 @@ const manifest = (input: TemplateInput, template: TemplateId): string => {
       port: input.port,
       features: input.features,
       ...(recordsModules ? { modules } : {}),
+      ...(isSplit(input) ? { module_layout: "split" } : {}),
+      ...(recordsFiles ? { module_files: moduleFiles } : {}),
       ...(recordsEvidence ? { evidence: { payloads: eventPayloadsOf(input) } } : {}),
       ...(frontends.length > 0 ? { frontends } : {}),
       requirements: { libuvcpp: `>=${LIBUVCPP_BASELINE}` },
@@ -2217,10 +2596,16 @@ export const renderTemplate = (
   const modules = resolveModules(input.modules ?? defaultModules(template));
   const selection = resolveFrontendSelection(input.frontends ?? []);
   const frontends = selection.pages;
+  // The layout is resolved once, here, for the same reason the module list is:
+  // every fragment, the manifest, and the file writer have to see one answer.
+  const layout: UvpModuleLayout = isUvpModuleLayout(input.layout) ? input.layout : "single";
+  const assignments = input.moduleFiles ?? [];
   const composed: TemplateInput = {
     ...input,
     modules,
     frontends,
+    layout,
+    resolvedModuleFiles: layout === "split" ? resolveModuleFiles(modules, assignments) : {},
     ...(selection.app === undefined ? {} : { frontendApp: selection.app }),
   };
   const files: GeneratedFile[] = [
@@ -2239,6 +2624,15 @@ export const renderTemplate = (
         (composed.features.includes("db") ? "*.db\n*.db-journal\n*.db-wal\n*.db-shm\n" : ""),
     },
   ];
+  // A split workspace adds one header and one source per module, at the paths
+  // the manifest records. They are pushed before the asset loop so a module
+  // with an asset still owns only that asset path in the `public/` tree.
+  for (const module of splitModules(composed)) {
+    const file = composed.resolvedModuleFiles?.[module];
+    if (file === undefined) continue;
+    files.push({ path: file.header, content: moduleHeader(composed, module) });
+    files.push({ path: file.source, content: moduleUnit(composed, module) });
+  }
   // The templates that bring their own page each own one asset path; a selected
   // `static-console` replaces it, because the console is the page that drives
   // the routes the workspace actually serves. A selected skin replaces the

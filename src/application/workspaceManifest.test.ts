@@ -530,6 +530,51 @@ describe("a manifest that is not an object", () => {
   });
 });
 
+describe("the split module layout", () => {
+  it("round-trips the generated layout and source/header map", async () => {
+    const files = renderTemplate("websocket-test", {
+      name: "svc",
+      port: 8080,
+      features: ["websocket"],
+      modules: ["health", "echo-log"],
+      layout: "split",
+    });
+    const manifestFile = files.find((file) => file.path === "uvp.json");
+    if (manifestFile === undefined) throw new Error("no uvp.json");
+    const root = await manifestRoot(JSON.parse(manifestFile.content));
+    const manifest = await manifestAt(root);
+    expect(manifest?.moduleLayout).toBe("split");
+    expect(manifest?.moduleFiles).toEqual({
+      health: { source: "src/modules/health.cpp", header: "src/modules/health.h" },
+      "echo-log": { source: "src/modules/echo_log.cpp", header: "src/modules/echo_log.h" },
+    });
+  });
+
+  it("leaves both fields absent for a pre-split manifest", async () => {
+    const root = await manifestRoot({ name: "svc", features: [], modules: ["health"] });
+    const manifest = await manifestAt(root);
+    expect(manifest?.moduleLayout).toBeUndefined();
+    expect(manifest?.moduleFiles).toBeUndefined();
+  });
+
+  it("refuses a file map without the split layout or with a wrong header", async () => {
+    const withoutLayout = await manifestRoot({
+      name: "svc",
+      module_files: {
+        health: { source: "src/modules/health.cpp", header: "src/modules/health.h" },
+      },
+    });
+    expect((await readWorkspaceManifest(withoutLayout)).state).toBe("unreadable");
+
+    const wrongHeader = await manifestRoot({
+      name: "svc",
+      module_layout: "split",
+      module_files: { health: { source: "src/modules/health.cpp", header: "src/modules/nope.h" } },
+    });
+    expect((await readWorkspaceManifest(wrongHeader)).state).toBe("unreadable");
+  });
+});
+
 describe("a file that is there and cannot be used", () => {
   it("reports invalid JSON as unreadable rather than as no manifest", async () => {
     // The whole reason the reader has three states: this directory declares a
