@@ -486,15 +486,16 @@ describe("requesting a feature a web-app template has no code for", () => {
     // feature whose requirements entry is missing renders no guard at all, which
     // is a request that silently does nothing.
     //
-    // `grpc` is the one feature that legitimately renders none. libuvcpp has no
-    // `UVCPP_ENABLE_GRPC` and no `UVCPP_GRPC_ENABLE` — see
-    // docs/libuvcpp-features.md — so there is no symbol for a guard to name, and
-    // the only evidence that exists is whether the headers were installed. A
-    // template cannot check that at compile time, and inventing a symbol would
-    // produce a build that fails on a feature that is in fact present.
-    const withGuard = UVP_FEATURES.filter((feature) => feature !== "grpc");
-    const withoutGuard = UVP_FEATURES.filter((feature) => feature === "grpc");
-    expect(withoutGuard).toEqual(["grpc"]);
+    // `grpc` and `socks5` legitimately render none. libuvcpp has no gRPC
+    // switch or config symbol; its evidence is header existence. The SOCKS5
+    // server header is also not implied by `UVCPP_NET_ENABLE`: 1.7.0 reports
+    // the net module on without shipping the header, so its detection is the
+    // header probe too, and a preprocessor guard would test the wrong fact.
+    const withGuard = UVP_FEATURES.filter((feature) => feature !== "grpc" && feature !== "socks5");
+    const withoutGuard = UVP_FEATURES.filter(
+      (feature) => feature === "grpc" || feature === "socks5",
+    );
+    expect(withoutGuard).toEqual(["grpc", "socks5"]);
 
     for (const feature of withGuard) {
       const source = render("hello-http", [feature]);
