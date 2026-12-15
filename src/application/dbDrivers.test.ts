@@ -1,3 +1,7 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { dbSchemeOf, resolveDbDriver } from "./dbDrivers.js";
@@ -28,8 +32,11 @@ describe("database driver preflight", () => {
   });
 
   it("uses an explicit UVCPP_DB_*_LIBRARY path when it exists", () => {
+    const dir = mkdtempSync(join(tmpdir(), "uvp-db-driver-"));
+    const library = join(dir, "libmysqlclient.so");
+    writeFileSync(library, "stub");
     const result = resolveDbDriver("mysql://u:p@127.0.0.1/app", {
-      UVCPP_DB_MYSQL_LIBRARY: "/usr/lib/x86_64-linux-gnu/libmysqlclient.so.21",
+      UVCPP_DB_MYSQL_LIBRARY: library,
     });
     expect(result.ok).toBe(true);
     if (result.ok) {
