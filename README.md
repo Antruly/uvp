@@ -192,6 +192,11 @@ Features: `tls`, `http2`, `http3`, `grpc`, `websocket`, `http-client`, `ws-clien
 to real libuvcpp CMake switches and configuration macros; the mapping is
 documented, including the one feature libuvcpp has no switch for.
 
+`grpc` is a header prerequisite, not generated RPC support. libuvcpp 1.15.1
+installs `grpc/uvcpp_grpc.h` and `grpc/uvcpp_grpc_server.h` but exposes neither
+a `UVCPP_ENABLE_GRPC` CMake option nor a `UVCPP_GRPC_ENABLE` config symbol.
+uvp therefore checks the header and advertises no gRPC service or client.
+
 Most templates start a `uvcpp_web_app`. `http3-service` does not: it is written
 against `uvcpp_http_server`, which is the only type in 1.7.0 that can open a QUIC
 listener, and it serves one route table over TCP and HTTP/3 at once.

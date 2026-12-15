@@ -200,6 +200,11 @@ JSON 两者完全一致。在别的模板上声明 `db` 和其它特性一样，
 `http-proxy` 会启用 HTTP 代理服务端。`http-proxy` 模块在 `UVP_HTTP_PROXY_PORT`
 （默认 `8081`）上监听 `127.0.0.1`，开启 CONNECT 与绝对 URI 转发，没有认证。
 
+`grpc` 只是头文件前提，不生成 RPC 代码。libuvcpp 1.15.1 安装
+`grpc/uvcpp_grpc.h` 和 `grpc/uvcpp_grpc_server.h`，但既没有
+`UVCPP_ENABLE_GRPC` 这个 CMake 选项，也没有 `UVCPP_GRPC_ENABLE` 配置符号。
+因此 uvp 只做头文件探测，不宣称提供 gRPC 服务端或客户端。
+
 `capi`、`zlib`、`brotli`、`memory-pool`、`wsdl`、`orm`、`db-mysql`、`db-pgsql`、
 `db-odbc`、`db-mongodb` 是构建要求：只记录对应的 libuvcpp 开关和宏，不生成该层代码。
 
