@@ -339,6 +339,12 @@ export const FEATURE_REQUIREMENTS: Record<UvpFeature, UvpFeatureRequirement> = {
     configSymbols: ["UVCPP_WEB_ENABLE", "UVCPP_WEB_WS_ENABLE", "UVCPP_WEBAPP_ENABLE"],
     header: "webapp/uvcpp_web_ws_client.h",
   },
+  socks5: {
+    // The server is part of the default-on net layer (TCP/UDP/proxy code).
+    cmakeOptions: ["UVCPP_BUILD_NET"],
+    configSymbols: ["UVCPP_NET_ENABLE"],
+    header: "net/uvcpp_socks5_server.h",
+  },
 };
 
 /** A feature the installed libuvcpp build does not provide. */
