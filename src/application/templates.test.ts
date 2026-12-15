@@ -491,11 +491,13 @@ describe("requesting a feature a web-app template has no code for", () => {
     // server header is also not implied by `UVCPP_NET_ENABLE`: 1.7.0 reports
     // the net module on without shipping the header, so its detection is the
     // header probe too, and a preprocessor guard would test the wrong fact.
-    const withGuard = UVP_FEATURES.filter((feature) => feature !== "grpc" && feature !== "socks5");
-    const withoutGuard = UVP_FEATURES.filter(
-      (feature) => feature === "grpc" || feature === "socks5",
+    const withGuard = UVP_FEATURES.filter(
+      (feature) => feature !== "grpc" && feature !== "socks5" && feature !== "http-proxy",
     );
-    expect(withoutGuard).toEqual(["grpc", "socks5"]);
+    const withoutGuard = UVP_FEATURES.filter(
+      (feature) => feature === "grpc" || feature === "socks5" || feature === "http-proxy",
+    );
+    expect(withoutGuard).toEqual(["grpc", "socks5", "http-proxy"]);
 
     for (const feature of withGuard) {
       const source = render("hello-http", [feature]);
@@ -1254,6 +1256,19 @@ describe("split module layout", () => {
 });
 
 describe("composable module rendering", () => {
+  it("renders the HTTP proxy module's include and start call", () => {
+    const source =
+      renderTemplate("hello-http", {
+        name: "svc",
+        port: 8080,
+        features: ["http-proxy"],
+        modules: ["http-proxy"],
+      }).find((file) => file.path === "src/main.cpp")?.content ?? "";
+    expect(source).toContain("#include <net/uvcpp_http_proxy_server.h>");
+    expect(source).toContain("uvp_start_http_proxy();");
+    expect(source).toContain("UVP_HTTP_PROXY_PORT");
+  });
+
   it("renders the SOCKS5 proxy module's include and start call", () => {
     const source =
       renderTemplate("hello-http", {

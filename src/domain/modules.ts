@@ -28,6 +28,7 @@ export const UVP_MODULES = [
   "http-fetch",
   "ws-probe",
   "socks5-proxy",
+  "http-proxy",
 ] as const;
 
 export type UvpModule = (typeof UVP_MODULES)[number];
@@ -210,6 +211,19 @@ export const UVP_MODULE_DEFINITIONS: Readonly<Record<UvpModule, UvpModuleDefinit
     source: {
       defaultPath: "src/modules/socks5_proxy.cpp",
       install: "uvp_install_socks5_proxy",
+      phase: "routes",
+    },
+  },
+  "http-proxy": {
+    description:
+      "a loopback HTTP CONNECT/forward proxy listener on UVP_HTTP_PROXY_PORT (requires --features http-proxy)",
+    requiresFeatures: ["http-proxy"],
+    requiresModules: [],
+    routes: [],
+    assets: [],
+    source: {
+      defaultPath: "src/modules/http_proxy.cpp",
+      install: "uvp_install_http_proxy",
       phase: "routes",
     },
   },

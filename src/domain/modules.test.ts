@@ -93,6 +93,11 @@ describe("feature requirements", () => {
     expect(moduleFeatureProblem(["websocket-echo"], ["websocket"])).toBeUndefined();
   });
 
+  it("refuses the HTTP proxy without the http-proxy feature", () => {
+    expect(moduleFeatureProblem(["http-proxy"], [])).toContain("http-proxy feature");
+    expect(moduleFeatureProblem(["http-proxy"], ["http-proxy"])).toBeUndefined();
+  });
+
   it("refuses the SOCKS5 proxy without the socks5 feature", () => {
     const problem = moduleFeatureProblem(["socks5-proxy"], []);
     expect(problem).toContain("socks5-proxy");

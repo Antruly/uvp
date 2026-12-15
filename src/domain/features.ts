@@ -30,6 +30,8 @@ export const UVP_FEATURES = [
   "ws-client",
   /** The SOCKS5 proxy server. */
   "socks5",
+  /** The HTTP CONNECT / forward proxy server. */
+  "http-proxy",
   /** SOAP 1.1/1.2 endpoints. */
   "soap",
   /** The database module. */

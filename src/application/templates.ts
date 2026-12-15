@@ -756,6 +756,12 @@ const MODULE_INCLUDES: Readonly<Record<UvpModule, readonly string[]>> = {
     "#include <iostream>",
     "#include <thread>",
   ],
+  "http-proxy": [
+    "#include <net/uvcpp_http_proxy_server.h>",
+    "#include <cstdlib>",
+    "#include <iostream>",
+    "#include <thread>",
+  ],
 };
 
 /**
@@ -833,6 +839,7 @@ const MODULE_HEADER_EXPORTS: Readonly<Record<UvpModule, readonly string[]>> = {
   "http-fetch": [],
   "ws-probe": [],
   "socks5-proxy": [],
+  "http-proxy": [],
 };
 
 /**
@@ -910,6 +917,8 @@ const splitModuleState = (input: TemplateInput, module: UvpModule): string => {
         return "";
       case "socks5-proxy":
         return SOCKS5_PROXY_DECLARATIONS;
+      case "http-proxy":
+        return HTTP_PROXY_DECLARATIONS;
       case "echo-log":
         return ECHO_LOG_DECLARATIONS;
       case "evidence-log":
@@ -947,6 +956,7 @@ const splitModuleExports = (input: TemplateInput, module: UvpModule): string => 
     case "http-fetch":
     case "ws-probe":
     case "socks5-proxy":
+    case "http-proxy":
       return "";
   }
 };
@@ -1316,6 +1326,7 @@ const moduleNamespaceBlock = (input: TemplateInput): string => {
     ...(modules.includes("redis-cache") ? [REDIS_DECLARATIONS] : []),
     ...(modules.includes("http-fetch") ? [HTTP_FETCH_DECLARATIONS] : []),
     ...(modules.includes("socks5-proxy") ? [SOCKS5_PROXY_DECLARATIONS] : []),
+    ...(modules.includes("http-proxy") ? [HTTP_PROXY_DECLARATIONS] : []),
     ...(evidence === "" ? [] : [evidence]),
   ].join("");
   return body === "" ? "" : `\nnamespace {\n${body}\n}  // namespace\n`;
@@ -1647,6 +1658,59 @@ const socks5ProxyRoute = `
   uvp_start_socks5_proxy();
 `;
 
+const HTTP_PROXY_DECLARATIONS = `
+void uvp_start_http_proxy() {
+  static bool started = false;
+  if (started) return;
+  started = true;
+
+  const char* env = std::getenv("UVP_HTTP_PROXY_PORT");
+  const int port = (env == nullptr || env[0] == '\\0') ? 8081 : std::atoi(env);
+  if (port <= 0 || port > 65535) {
+    std::cerr << "UVP_HTTP_PROXY_PORT is not a valid TCP port\\n";
+    return;
+  }
+
+  std::thread([port]() {
+    uvcpp_http_proxy_server* server = new uvcpp_http_proxy_server();
+    uvcpp_http_proxy_server_options options;
+    options.allow_connect = true;
+    options.allow_forward = true;
+    options.handshake_timeout_ms = 10000;
+    options.upstream_connect_timeout_ms = 10000;
+    options.max_connections = 128;
+    if (server->set_options(options) != 0) {
+      std::cerr << "http-proxy: set_options failed\\n";
+      return;
+    }
+    if (server->bind("127.0.0.1", port) != 0) {
+      std::cerr << "http-proxy: bind 127.0.0.1:" << port << " failed: " << server->last_error()
+                << "\\n";
+      delete server;
+      return;
+    }
+    if (server->listen([](const uvcpp_http_proxy_session_info& info) {
+          if (info.status != 0) {
+            std::cerr << "http-proxy: session failed with " << info.status << "\\n";
+          }
+        }) != 0) {
+      std::cerr << "http-proxy: listen failed: " << server->last_error() << "\\n";
+      server->close();
+      delete server;
+      return;
+    }
+    std::cerr << "http-proxy: listening on 127.0.0.1:" << port << "\\n";
+    server->run(UV_RUN_DEFAULT);
+    delete server;
+  }).detach();
+}
+`;
+
+const httpProxyRoute = `
+  (void)app;
+  uvp_start_http_proxy();
+`;
+
 const staticConsoleRoute = `
   // Run from the project root: a relative document root is resolved there.
   app.serve_static("/", "./public");
@@ -1834,6 +1898,7 @@ const MODULE_ROUTES: Readonly<Record<UvpModule, (input: TemplateInput) => string
   "http-fetch": () => httpFetchRoute,
   "ws-probe": () => wsProbeRoute,
   "socks5-proxy": () => socks5ProxyRoute,
+  "http-proxy": () => httpProxyRoute,
 };
 
 /** The route registrations a selection adds to a template, in canonical order. */
@@ -2860,6 +2925,28 @@ an open relay.
 };
 
 /**
+ * The section a workspace with the HTTP proxy module needs.
+ */
+const httpProxyReadme = (input: TemplateInput): string => {
+  if (!input.features.includes("http-proxy")) return "";
+  return `
+## HTTP proxy
+
+The \`http-proxy\` module starts a loopback HTTP proxy on \`UVP_HTTP_PROXY_PORT\`
+(default \`8081\`). Both CONNECT tunnels and absolute-URI forwarding are enabled
+and there is no authentication:
+
+\`\`\`bash
+UVP_HTTP_PROXY_PORT=8081 ./build/${input.name}
+curl -x http://127.0.0.1:8081 http://127.0.0.1:9000/hello
+\`\`\`
+
+The listener binds \`127.0.0.1\` only. Do not expose it to a network without an
+authenticator; an open forward proxy is an open relay.
+`;
+};
+
+/**
  * The section an HTTP/3 workspace's README needs and the others must not carry.
  *
  * Two things about this service are not visible from the source in the way they
@@ -3005,7 +3092,7 @@ binary's location:
 \`\`\`
 
 ${portNote(template, input)}
-${tlsReadme(input)}${databaseReadme(input)}${redisReadme(input)}${httpClientReadme(input)}${wsClientReadme(input)}${socks5Readme(input)}${template === "http3-service" ? http3Readme(input) : ""}${frontendReadme(template, input)}
+${tlsReadme(input)}${databaseReadme(input)}${redisReadme(input)}${httpClientReadme(input)}${wsClientReadme(input)}${socks5Readme(input)}${httpProxyReadme(input)}${template === "http3-service" ? http3Readme(input) : ""}${frontendReadme(template, input)}
 ## Verify
 
 \`\`\`bash

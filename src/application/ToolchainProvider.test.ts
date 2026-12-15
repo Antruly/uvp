@@ -48,6 +48,14 @@ describe("FEATURE_REQUIREMENTS", () => {
     }
   });
 
+  it("gates the HTTP proxy by its header", () => {
+    expect(FEATURE_REQUIREMENTS["http-proxy"]).toEqual({
+      cmakeOptions: ["UVCPP_BUILD_NET"],
+      configSymbols: [],
+      header: "net/uvcpp_http_proxy_server.h",
+    });
+  });
+
   it("gates the SOCKS5 server on its header, because net on does not imply the server exists", () => {
     expect(FEATURE_REQUIREMENTS.socks5).toEqual({
       cmakeOptions: ["UVCPP_BUILD_NET"],
