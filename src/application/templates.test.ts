@@ -1205,6 +1205,20 @@ describe("split module layout", () => {
     expect(fileAt(files, "CMakeLists.txt")).toContain("src/http/health_api.cpp");
   });
 
+  it("renders the Redis cache module's include and routes", () => {
+    const source =
+      renderTemplate("hello-http", {
+        name: "svc",
+        port: 8080,
+        features: ["redis"],
+        modules: ["redis-cache"],
+      }).find((file) => file.path === "src/main.cpp")?.content ?? "";
+    expect(source).toContain("#include <redis/uvcpp_redis.h>");
+    expect(source).toContain('app.get("/cache/:key"');
+    expect(source).toContain('app.post("/cache/:key"');
+    expect(source).toContain("EnsureRedisCache(app);");
+  });
+
   it("calls the echo log through its header in a split websocket-echo template", () => {
     // The template's own /echo handler used the single-file PushLog/NowMs helpers
     // in both layouts; in split layout those names are private to echo_log.cpp,

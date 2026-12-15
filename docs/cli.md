@@ -221,6 +221,7 @@ The default paths are:
 | `evidence-log`   | `src/modules/evidence_log.cpp`   | `src/modules/evidence_log.h`   |
 | `websocket-echo` | `src/modules/websocket_echo.cpp` | `src/modules/websocket_echo.h` |
 | `static-console` | `src/modules/static_console.cpp` | `src/modules/static_console.h` |
+| `redis-cache`    | `src/modules/redis_cache.cpp`    | `src/modules/redis_cache.h`    |
 
 Use `--module-file MODULE=PATH` to override one source. The header is derived by
 replacing the final `.cpp` with `.h`:

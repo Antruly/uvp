@@ -188,9 +188,9 @@ That last rule is the one that shapes everything else. A tool that says
 Templates: `hello-http`, `rest-api`, `websocket-echo`, `websocket-test`,
 `soap-service`, `static-files`, `http3-service`.
 
-Features: `tls`, `http2`, `http3`, `grpc`, `websocket`, `soap`, `db`. Each maps
+Features: `tls`, `http2`, `http3`, `grpc`, `websocket`, `soap`, `db`, `redis`. Each maps
 to real libuvcpp CMake switches and configuration macros; the mapping is
-documented, including the two features libuvcpp has no switch for.
+documented, including the one feature libuvcpp has no switch for.
 
 Most templates start a `uvcpp_web_app`. `http3-service` does not: it is written
 against `uvcpp_http_server`, which is the only type in 1.7.0 that can open a QUIC
@@ -202,6 +202,11 @@ connection pool — SQLite, MySQL or PostgreSQL, from `UVP_DATABASE_URL`, with a
 SQLite file in the working directory as the default — in place of its in-memory
 map. The routes, status codes and JSON are the same either way. Declaring `db` on
 any other template is a build requirement, as every feature is, and no more.
+
+`redis` adds a real Redis client. The `redis-cache` module installs
+`GET /cache/:key` and `POST /cache/:key`; `UVP_REDIS_URL` selects the server and
+the routes return `503` until the asynchronous connection succeeds, rather than
+reporting an absent key that was never read.
 
 ## Template registry
 

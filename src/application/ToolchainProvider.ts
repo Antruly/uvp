@@ -316,6 +316,13 @@ export const FEATURE_REQUIREMENTS: Record<UvpFeature, UvpFeatureRequirement> = {
     configSymbols: ["UVCPP_DB_ENABLE"],
     header: "db",
   },
+  redis: {
+    // Redis follows the net module: `UVCPP_ENABLE_REDIS` is forced off when
+    // `UVCPP_BUILD_NET` is off, so the config symbol is the build's answer.
+    cmakeOptions: ["UVCPP_ENABLE_REDIS"],
+    configSymbols: ["UVCPP_REDIS_ENABLE"],
+    header: "redis/uvcpp_redis.h",
+  },
 };
 
 /** A feature the installed libuvcpp build does not provide. */

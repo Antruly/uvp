@@ -167,9 +167,9 @@ libuvcpp —— 于是失败变成一行可读的错误，而不是 libuvcpp 自
 模板：`hello-http`、`rest-api`、`websocket-echo`、`websocket-test`、`soap-service`、
 `static-files`、`http3-service`。
 
-特性：`tls`、`http2`、`http3`、`grpc`、`websocket`、`soap`、`db`。
+特性：`tls`、`http2`、`http3`、`grpc`、`websocket`、`soap`、`db`、`redis`。
 每一项都对应真实存在的 libuvcpp CMake 开关和配置宏；这份映射有完整文档，
-包括 libuvcpp 没有对应开关的那两项。
+包括 libuvcpp 没有对应开关的那一项。
 
 多数模板启动的是 `uvcpp_web_app`；`http3-service` 不是。它写在 `uvcpp_http_server` 之上
 —— 1.7.0 里只有这个类型能打开 QUIC 监听 —— 并把同一张路由表同时跑在 TCP 和 HTTP/3 上。
@@ -178,6 +178,10 @@ libuvcpp —— 于是失败变成一行可读的错误，而不是 libuvcpp 自
 `--features db` 把它的内存 map 换成 libuvcpp 的连接池：连接串来自 `UVP_DATABASE_URL`，
 指向 SQLite、MySQL 或 PostgreSQL，默认落到工作目录下的一个 SQLite 文件。路由、状态码和
 JSON 两者完全一致。在别的模板上声明 `db` 和其它特性一样，只是一条构建要求。
+
+`redis` 会接入真实的 Redis 客户端。`redis-cache` 模块注册
+`GET /cache/:key` 与 `POST /cache/:key`；连接串来自 `UVP_REDIS_URL`，异步连接
+完成前路由返回 `503`，不会把“未连接”伪装成“键不存在”。
 
 ## 模板仓库
 
