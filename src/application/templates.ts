@@ -705,8 +705,11 @@ const webAppSetup = (input: TemplateInput): string => {
   const compression =
     input.features.includes("zlib") || input.features.includes("brotli")
       ? `
+#if (defined(UVCPP_ZLIB_ENABLE) && UVCPP_ZLIB_ENABLE) || \\
+    (defined(UVCPP_BROTLI_ENABLE) && UVCPP_BROTLI_ENABLE)
   app.set_compression(true);
-  app.set_compress_min_body_size(0);`
+  app.set_compress_min_body_size(0);
+#endif`
       : "";
 
   return `  uvcpp_web_app app;

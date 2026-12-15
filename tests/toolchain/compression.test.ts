@@ -102,7 +102,7 @@ describe.skipIf(realLibuvcpp === undefined || !hasZlib || !hasCurl)(
             "-D",
             "-",
             "-o",
-            "/dev/null",
+            join(root, "body.bin"),
             "-H",
             "Accept-Encoding: gzip",
             `http://127.0.0.1:${String(SERVICE_PORT)}/hello`,
