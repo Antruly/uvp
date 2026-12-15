@@ -23,6 +23,7 @@ const CONFIG_DECIDED: readonly (readonly [UvpFeature, readonly string[]])[] = [
   ["db", ["UVCPP_DB_ENABLE"]],
   ["redis", ["UVCPP_REDIS_ENABLE"]],
   ["http-client", ["UVCPP_WEB_ENABLE", "UVCPP_WEB_CLIENT_ENABLE"]],
+  ["ws-client", ["UVCPP_WEB_ENABLE", "UVCPP_WEB_WS_ENABLE", "UVCPP_WEBAPP_ENABLE"]],
 ];
 
 const probeAnswering =
@@ -45,6 +46,22 @@ describe("FEATURE_REQUIREMENTS", () => {
       expect(header.startsWith("/"), feature).toBe(false);
       expect(header.startsWith(".."), feature).toBe(false);
     }
+  });
+
+  it("gates the SOCKS5 server on its header, because net on does not imply the server exists", () => {
+    expect(FEATURE_REQUIREMENTS.socks5).toEqual({
+      cmakeOptions: ["UVCPP_BUILD_NET"],
+      configSymbols: [],
+      header: "net/uvcpp_socks5_server.h",
+    });
+  });
+
+  it("gates the WebSocket client on web, web WebSocket, and webapp", () => {
+    expect(FEATURE_REQUIREMENTS["ws-client"]).toEqual({
+      cmakeOptions: ["UVCPP_BUILD_WEB", "UVCPP_WEB_WS", "UVCPP_BUILD_WEBAPP"],
+      configSymbols: ["UVCPP_WEB_ENABLE", "UVCPP_WEB_WS_ENABLE", "UVCPP_WEBAPP_ENABLE"],
+      header: "webapp/uvcpp_web_ws_client.h",
+    });
   });
 
   it("gates the HTTP client on the web layer and its own sub-switch", () => {

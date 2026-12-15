@@ -349,6 +349,116 @@ describe("uvp init http-fetch module", () => {
   });
 });
 
+describe("uvp init ws-probe module", () => {
+  it("writes a WebSocket client probe in its own translation unit", async () => {
+    const root = await temporaryRoot();
+    const result = await run([
+      "init",
+      root,
+      "--name",
+      "svc",
+      "--template",
+      "hello-http",
+      "--features",
+      "ws-client",
+      "--modules",
+      "ws-probe",
+      "--module-layout",
+      "split",
+      "--json",
+    ]);
+    expect(result.code, result.stderr).toBe(0);
+    const output = json(result);
+    expectContractOutput(output);
+    expect(output["module_files"]).toEqual({
+      "ws-probe": {
+        source: "src/modules/ws_probe.cpp",
+        header: "src/modules/ws_probe.h",
+      },
+    });
+    const module = await readFile(path.join(root, "src", "modules", "ws_probe.cpp"), "utf8");
+    expect(module).toContain("#include <webapp/uvcpp_web_ws_client.h>");
+    expect(module).toContain('app.get("/ws-probe"');
+    expect(module).toContain("UVP_WS_URL");
+    const main = await readFile(path.join(root, "src", "main.cpp"), "utf8");
+    expect(main).toContain("uvp_install_ws_probe(app);");
+    expect(main).not.toContain('app.get("/ws-probe"');
+  });
+
+  it("refuses the WebSocket probe without its feature", async () => {
+    const root = await temporaryRoot();
+    const result = await run([
+      "init",
+      root,
+      "--name",
+      "svc",
+      "--template",
+      "hello-http",
+      "--modules",
+      "ws-probe",
+      "--json",
+    ]);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain("ws-probe");
+    expect(result.stderr).toContain("ws-client");
+    expect(existsSync(path.join(root, "src"))).toBe(false);
+  });
+});
+
+describe("uvp init socks5 proxy module", () => {
+  it("writes a loopback SOCKS5 listener module", async () => {
+    const root = await temporaryRoot();
+    const result = await run([
+      "init",
+      root,
+      "--name",
+      "svc",
+      "--template",
+      "hello-http",
+      "--features",
+      "socks5",
+      "--modules",
+      "socks5-proxy",
+      "--module-layout",
+      "split",
+      "--json",
+    ]);
+    expect(result.code, result.stderr).toBe(0);
+    const output = json(result);
+    expectContractOutput(output);
+    expect(output["module_files"]).toEqual({
+      "socks5-proxy": {
+        source: "src/modules/socks5_proxy.cpp",
+        header: "src/modules/socks5_proxy.h",
+      },
+    });
+    const module = await readFile(path.join(root, "src", "modules", "socks5_proxy.cpp"), "utf8");
+    expect(module).toContain("#include <net/uvcpp_socks5_server.h>");
+    expect(module).toContain("UVP_SOCKS5_PORT");
+    expect(module).toContain('server->bind("127.0.0.1"');
+    expect(module).not.toContain("allow_udp_associate = true");
+  });
+
+  it("refuses the SOCKS5 proxy without its feature", async () => {
+    const root = await temporaryRoot();
+    const result = await run([
+      "init",
+      root,
+      "--name",
+      "svc",
+      "--template",
+      "hello-http",
+      "--modules",
+      "socks5-proxy",
+      "--json",
+    ]);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain("socks5-proxy");
+    expect(result.stderr).toContain("socks5 feature");
+    expect(existsSync(path.join(root, "src"))).toBe(false);
+  });
+});
+
 describe("uvp init module layout for a stored package", () => {
   const packageAt = async (root: string): Promise<string> => {
     const dir = path.join(root, "package");

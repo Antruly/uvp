@@ -486,15 +486,16 @@ describe("requesting a feature a web-app template has no code for", () => {
     // feature whose requirements entry is missing renders no guard at all, which
     // is a request that silently does nothing.
     //
-    // `grpc` is the one feature that legitimately renders none. libuvcpp has no
-    // `UVCPP_ENABLE_GRPC` and no `UVCPP_GRPC_ENABLE` — see
-    // docs/libuvcpp-features.md — so there is no symbol for a guard to name, and
-    // the only evidence that exists is whether the headers were installed. A
-    // template cannot check that at compile time, and inventing a symbol would
-    // produce a build that fails on a feature that is in fact present.
-    const withGuard = UVP_FEATURES.filter((feature) => feature !== "grpc");
-    const withoutGuard = UVP_FEATURES.filter((feature) => feature === "grpc");
-    expect(withoutGuard).toEqual(["grpc"]);
+    // `grpc` and `socks5` legitimately render none. libuvcpp has no gRPC
+    // switch or config symbol; its evidence is header existence. The SOCKS5
+    // server header is also not implied by `UVCPP_NET_ENABLE`: 1.7.0 reports
+    // the net module on without shipping the header, so its detection is the
+    // header probe too, and a preprocessor guard would test the wrong fact.
+    const withGuard = UVP_FEATURES.filter((feature) => feature !== "grpc" && feature !== "socks5");
+    const withoutGuard = UVP_FEATURES.filter(
+      (feature) => feature === "grpc" || feature === "socks5",
+    );
+    expect(withoutGuard).toEqual(["grpc", "socks5"]);
 
     for (const feature of withGuard) {
       const source = render("hello-http", [feature]);
@@ -1205,34 +1206,6 @@ describe("split module layout", () => {
     expect(fileAt(files, "CMakeLists.txt")).toContain("src/http/health_api.cpp");
   });
 
-  it("renders the outbound HTTP client module's include, parser, and route", () => {
-    const source =
-      renderTemplate("hello-http", {
-        name: "svc",
-        port: 8080,
-        features: ["http-client"],
-        modules: ["http-fetch"],
-      }).find((file) => file.path === "src/main.cpp")?.content ?? "";
-    expect(source).toContain("#include <web/uvcpp_http_client.h>");
-    expect(source).toContain('app.get("/fetch"');
-    expect(source).toContain("uvcpp_http_client client;");
-    expect(source).toContain("UVP_FETCH_URL");
-  });
-
-  it("renders the Redis cache module's include and routes", () => {
-    const source =
-      renderTemplate("hello-http", {
-        name: "svc",
-        port: 8080,
-        features: ["redis"],
-        modules: ["redis-cache"],
-      }).find((file) => file.path === "src/main.cpp")?.content ?? "";
-    expect(source).toContain("#include <redis/uvcpp_redis.h>");
-    expect(source).toContain('app.get("/cache/:key"');
-    expect(source).toContain('app.post("/cache/:key"');
-    expect(source).toContain("EnsureRedisCache(app);");
-  });
-
   it("calls the echo log through its header in a split websocket-echo template", () => {
     // The template's own /echo handler used the single-file PushLog/NowMs helpers
     // in both layouts; in split layout those names are private to echo_log.cpp,
@@ -1277,5 +1250,63 @@ describe("split module layout", () => {
     const manifest = JSON.parse(fileAt(omitted, "uvp.json")) as Record<string, unknown>;
     expect(manifest["module_layout"]).toBeUndefined();
     expect(manifest["module_files"]).toBeUndefined();
+  });
+});
+
+describe("composable module rendering", () => {
+  it("renders the SOCKS5 proxy module's include and start call", () => {
+    const source =
+      renderTemplate("hello-http", {
+        name: "svc",
+        port: 8080,
+        features: ["socks5"],
+        modules: ["socks5-proxy"],
+      }).find((file) => file.path === "src/main.cpp")?.content ?? "";
+    expect(source).toContain("#include <net/uvcpp_socks5_server.h>");
+    expect(source).toContain("uvp_start_socks5_proxy();");
+    expect(source).toContain("UVP_SOCKS5_PORT");
+    expect(source).toContain("127.0.0.1");
+  });
+
+  it("renders the WebSocket probe module's include and route", () => {
+    const source =
+      renderTemplate("hello-http", {
+        name: "svc",
+        port: 8080,
+        features: ["ws-client"],
+        modules: ["ws-probe"],
+      }).find((file) => file.path === "src/main.cpp")?.content ?? "";
+    expect(source).toContain("#include <webapp/uvcpp_web_ws_client.h>");
+    expect(source).toContain('app.get("/ws-probe"');
+    expect(source).toContain("uvcpp_web_ws_client client;");
+    expect(source).toContain("UVP_WS_URL");
+  });
+
+  it("renders the outbound HTTP client module's include, parser, and route", () => {
+    const source =
+      renderTemplate("hello-http", {
+        name: "svc",
+        port: 8080,
+        features: ["http-client"],
+        modules: ["http-fetch"],
+      }).find((file) => file.path === "src/main.cpp")?.content ?? "";
+    expect(source).toContain("#include <web/uvcpp_http_client.h>");
+    expect(source).toContain('app.get("/fetch"');
+    expect(source).toContain("uvcpp_http_client client;");
+    expect(source).toContain("UVP_FETCH_URL");
+  });
+
+  it("renders the Redis cache module's include and routes", () => {
+    const source =
+      renderTemplate("hello-http", {
+        name: "svc",
+        port: 8080,
+        features: ["redis"],
+        modules: ["redis-cache"],
+      }).find((file) => file.path === "src/main.cpp")?.content ?? "";
+    expect(source).toContain("#include <redis/uvcpp_redis.h>");
+    expect(source).toContain('app.get("/cache/:key"');
+    expect(source).toContain('app.post("/cache/:key"');
+    expect(source).toContain("EnsureRedisCache(app);");
   });
 });

@@ -36,6 +36,8 @@
                 "grpc",
                 "websocket",
                 "http-client",
+                "ws-client",
+                "socks5",
                 "soap",
                 "db",
                 "redis"
@@ -381,6 +383,8 @@
                     "grpc",
                     "websocket",
                     "http-client",
+                    "ws-client",
+                    "socks5",
                     "soap",
                     "db",
                     "redis"
@@ -517,7 +521,7 @@
             ]
           },
           "features": {
-            "description": "Transport and service modules to build against. Absent means `websocket` for a built-in template, and is refused with `template_package`: the package's `requires.features` are the authority on what its source was written for. Each feature is checked against the installed libuvcpp build, not assumed: a feature the build lacks is reported before compiling. `db` also changes what the generated service keeps, on the one template that keeps anything: `rest-api` is written with libuvcpp's connection pool in place of its in-memory map, and the other templates carry it as a build requirement only. `redis` adds the Redis client; the `redis-cache` module is the only code that reads it. `http-client` enables the outbound HTTP/1.1 client; `http-fetch` is the only module that calls it.",
+            "description": "Transport and service modules to build against. Absent means `websocket` for a built-in template, and is refused with `template_package`: the package's `requires.features` are the authority on what its source was written for. Each feature is checked against the installed libuvcpp build, not assumed: a feature the build lacks is reported before compiling. `db` also changes what the generated service keeps, on the one template that keeps anything: `rest-api` is written with libuvcpp's connection pool in place of its in-memory map, and the other templates carry it as a build requirement only. `redis` adds the Redis client; the `redis-cache` module is the only code that reads it. `http-client` enables the outbound HTTP/1.1 client; `http-fetch` is the only module that calls it. `ws-client` enables the outbound WebSocket client; `ws-probe` is the only module that calls it. `socks5` enables the SOCKS5 server; `socks5-proxy` starts a loopback listener on its own port.",
             "type": "array",
             "items": {
               "type": "string",
@@ -528,6 +532,8 @@
                 "grpc",
                 "websocket",
                 "http-client",
+                "ws-client",
+                "socks5",
                 "soap",
                 "db",
                 "redis"
@@ -541,7 +547,7 @@
             "maximum": 65535
           },
           "modules": {
-            "description": "Application modules to compose into the generated service. Absent means the template's own default: `websocket-test` composes `health`, `echo-log`, `websocket-echo` and `static-console`, and every other template none; `evidence-log` is opt-in everywhere. `websocket-echo` needs the `websocket` feature, `redis-cache` needs `redis`, `http-fetch` needs `http-client`, and `static-console` composes `websocket-echo` and `echo-log`. A module whose exact route the template already serves is refused, as is any module on `http3-service`.",
+            "description": "Application modules to compose into the generated service. Absent means the template's own default: `websocket-test` composes `health`, `echo-log`, `websocket-echo` and `static-console`, and every other template none; `evidence-log` is opt-in everywhere. `websocket-echo` needs the `websocket` feature, `redis-cache` needs `redis`, `http-fetch` needs `http-client`, `ws-probe` needs `ws-client`, `socks5-proxy` needs `socks5`, and `static-console` composes `websocket-echo` and `echo-log`. A module whose exact route the template already serves is refused, as is any module on `http3-service`.",
             "type": "array",
             "items": {
               "type": "string",
@@ -552,7 +558,9 @@
                 "websocket-echo",
                 "static-console",
                 "redis-cache",
-                "http-fetch"
+                "http-fetch",
+                "ws-probe",
+                "socks5-proxy"
               ]
             }
           },
@@ -579,7 +587,9 @@
                     "websocket-echo",
                     "static-console",
                     "redis-cache",
-                    "http-fetch"
+                    "http-fetch",
+                    "ws-probe",
+                    "socks5-proxy"
                   ]
                 },
                 "source": {
@@ -838,7 +848,9 @@
                 "websocket-echo",
                 "static-console",
                 "redis-cache",
-                "http-fetch"
+                "http-fetch",
+                "ws-probe",
+                "socks5-proxy"
               ]
             }
           },
@@ -860,7 +872,9 @@
                 "websocket-echo",
                 "static-console",
                 "redis-cache",
-                "http-fetch"
+                "http-fetch",
+                "ws-probe",
+                "socks5-proxy"
               ]
             },
             "additionalProperties": {
@@ -1047,6 +1061,8 @@
                 "grpc",
                 "websocket",
                 "http-client",
+                "ws-client",
+                "socks5",
                 "soap",
                 "db",
                 "redis"
@@ -1308,6 +1324,8 @@
                           "grpc",
                           "websocket",
                           "http-client",
+                          "ws-client",
+                          "socks5",
                           "soap",
                           "db",
                           "redis"
@@ -1740,6 +1758,8 @@
                     "grpc",
                     "websocket",
                     "http-client",
+                    "ws-client",
+                    "socks5",
                     "soap",
                     "db",
                     "redis"
@@ -2157,6 +2177,8 @@
                         "grpc",
                         "websocket",
                         "http-client",
+                        "ws-client",
+                        "socks5",
                         "soap",
                         "db",
                         "redis"
@@ -2568,6 +2590,8 @@
                     "grpc",
                     "websocket",
                     "http-client",
+                    "ws-client",
+                    "socks5",
                     "soap",
                     "db",
                     "redis"
@@ -2960,6 +2984,8 @@
                     "grpc",
                     "websocket",
                     "http-client",
+                    "ws-client",
+                    "socks5",
                     "soap",
                     "db",
                     "redis"

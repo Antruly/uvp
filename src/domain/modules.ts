@@ -26,6 +26,8 @@ export const UVP_MODULES = [
   "static-console",
   "redis-cache",
   "http-fetch",
+  "ws-probe",
+  "socks5-proxy",
 ] as const;
 
 export type UvpModule = (typeof UVP_MODULES)[number];
@@ -183,6 +185,31 @@ export const UVP_MODULE_DEFINITIONS: Readonly<Record<UvpModule, UvpModuleDefinit
     source: {
       defaultPath: "src/modules/http_fetch.cpp",
       install: "uvp_install_http_fetch",
+      phase: "routes",
+    },
+  },
+  "ws-probe": {
+    description:
+      "a GET /ws-probe route that sends one frame to UVP_WS_URL and waits for a reply (requires --features ws-client)",
+    requiresFeatures: ["ws-client"],
+    requiresModules: [],
+    routes: ["GET /ws-probe"],
+    assets: [],
+    source: {
+      defaultPath: "src/modules/ws_probe.cpp",
+      install: "uvp_install_ws_probe",
+      phase: "routes",
+    },
+  },
+  "socks5-proxy": {
+    description: "a loopback SOCKS5 listener on UVP_SOCKS5_PORT (requires --features socks5)",
+    requiresFeatures: ["socks5"],
+    requiresModules: [],
+    routes: [],
+    assets: [],
+    source: {
+      defaultPath: "src/modules/socks5_proxy.cpp",
+      install: "uvp_install_socks5_proxy",
       phase: "routes",
     },
   },

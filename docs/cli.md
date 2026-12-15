@@ -192,9 +192,10 @@ instead; the policy is compiled into the service and recorded in `uvp.json`, and
 asking for it without `evidence-log` is refused rather than quietly ignored. Some combinations are
 refused before a file is written: an unknown or repeated name, `websocket-echo`
 without `--features websocket`, `redis-cache` without `redis`, `http-fetch`
-without `http-client`, `static-console` without the two modules its page
-drives, and a module whose exact route the template already registers (`health`
-on `rest-api`, for example). `http3-service` composes no modules at all — it is
+without `http-client`, `ws-probe` without `ws-client`, `socks5-proxy` without
+`socks5`, `static-console` without
+the two modules its page drives, and a module whose exact route the template
+already registers (`health` on `rest-api`, for example). `http3-service` composes no modules at all — it is
 written against `uvcpp_http_server`, and the modules are written against
 `uvcpp_web_app`.
 
@@ -224,6 +225,8 @@ The default paths are:
 | `static-console` | `src/modules/static_console.cpp` | `src/modules/static_console.h` |
 | `redis-cache`    | `src/modules/redis_cache.cpp`    | `src/modules/redis_cache.h`    |
 | `http-fetch`     | `src/modules/http_fetch.cpp`     | `src/modules/http_fetch.h`     |
+| `ws-probe`       | `src/modules/ws_probe.cpp`       | `src/modules/ws_probe.h`       |
+| `socks5-proxy`   | `src/modules/socks5_proxy.cpp`   | `src/modules/socks5_proxy.h`   |
 
 Use `--module-file MODULE=PATH` to override one source. The header is derived by
 replacing the final `.cpp` with `.h`:
