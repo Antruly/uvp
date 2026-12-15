@@ -3025,6 +3025,14 @@ but \`uvcpp\` and pointing it at MySQL or PostgreSQL needs no rebuild — but th
 client library has to be on the host, and its absence is reported at startup
 rather than on the first request.
 
+\`uvp run\` checks the driver before spawning the service. If
+\`UVCPP_DB_MYSQL_LIBRARY\`, \`UVCPP_DB_PGSQL_LIBRARY\`, \`UVCPP_DB_ODBC_LIBRARY\`,
+\`UVCPP_DB_ORACLE_LIBRARY\`, or \`UVCPP_DB_MONGOC_LIBRARY\` / \`UVCPP_DB_BSON_LIBRARY\`
+is set, it is used directly; otherwise uvp probes the loader locations. When the
+library is missing the run stops with \`db_driver_missing\` and prints the package
+to install or the variable to point at the library, instead of starting a
+service that cannot serve its database routes.
+
 Two things to know before pointing this at PostgreSQL:
 
 - The placeholders in \`src/main.cpp\` are \`?\`. PostgreSQL wants \`$1\`, \`$2\`, and

@@ -179,6 +179,14 @@ libuvcpp —— 于是失败变成一行可读的错误，而不是 libuvcpp 自
 指向 SQLite、MySQL 或 PostgreSQL，默认落到工作目录下的一个 SQLite 文件。路由、状态码和
 JSON 两者完全一致。在别的模板上声明 `db` 和其它特性一样，只是一条构建要求。
 
+libuvcpp 在运行时加载 MySQL、PostgreSQL、ODBC、Oracle、MongoDB 的客户端动态库，
+不会随库分发。启动 `db` workspace 之前，`uvp run` 会检查连接串：SQLite 不需要
+额外库；非 SQLite URL 会优先使用已设置的 `UVCPP_DB_MYSQL_LIBRARY`、
+`UVCPP_DB_PGSQL_LIBRARY`、`UVCPP_DB_ODBC_LIBRARY`、`UVCPP_DB_ORACLE_LIBRARY`、
+`UVCPP_DB_MONGOC_LIBRARY` / `UVCPP_DB_BSON_LIBRARY`，否则探测本机加载路径。找不到
+库时以 `db_driver_missing` 停止运行，并输出安装该库或配置环境变量的提示，而不是
+让服务启动后在数据库路由上失败。
+
 `redis` 会接入真实的 Redis 客户端。`redis-cache` 模块注册
 `GET /cache/:key` 与 `POST /cache/:key`；连接串来自 `UVP_REDIS_URL`，异步连接
 完成前路由返回 `503`，不会把“未连接”伪装成“键不存在”。
