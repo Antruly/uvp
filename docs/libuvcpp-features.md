@@ -55,16 +55,17 @@ Run `uvp doctor --json` and read the `libuvcpp.route` field.
 `FEATURE_REQUIREMENTS` in `src/application/ToolchainProvider.ts` is the source of
 truth. This table is generated from it.
 
-| Feature     | CMake switches                                               | Config macros                                                 | Header                    |
-| ----------- | ------------------------------------------------------------ | ------------------------------------------------------------- | ------------------------- |
-| `tls`       | `UVCPP_ENABLE_OPENSSL`                                       | `UVCPP_OPENSSL_ENABLE`                                        | `ssl/uvcpp_ssl_context.h` |
-| `http2`     | `UVCPP_ENABLE_NGHTTP2`                                       | `UVCPP_NGHTTP2_ENABLE`                                        | `http2/uvcpp_h2_common.h` |
-| `http3`     | `UVCPP_ENABLE_HTTP3`, `UVCPP_ENABLE_QUIC`, `UVCPP_BUILD_WEB` | `UVCPP_HTTP3_ENABLE`, `UVCPP_QUIC_ENABLE`, `UVCPP_WEB_ENABLE` | `http3/uvcpp_h3_common.h` |
-| `websocket` | `UVCPP_BUILD_WEB`, `UVCPP_BUILD_WEBAPP`                      | `UVCPP_WEB_ENABLE`, `UVCPP_WEBAPP_ENABLE`                     | `web/uvcpp_ws_server.h`   |
-| `soap`      | `UVCPP_BUILD_WEB`, `UVCPP_BUILD_WEBAPP`                      | `UVCPP_WEB_ENABLE`, `UVCPP_WEBAPP_ENABLE`                     | `webapp/uvcpp_web_app.h`  |
-| `db`        | `UVCPP_ENABLE_DB`                                            | `UVCPP_DB_ENABLE`                                             | `db`                      |
-| `redis`     | `UVCPP_ENABLE_REDIS`                                         | `UVCPP_REDIS_ENABLE`                                          | `redis/uvcpp_redis.h`     |
-| `grpc`      | _(none)_                                                     | _(none)_                                                      | `grpc`                    |
+| Feature       | CMake switches                                               | Config macros                                                 | Header                    |
+| ------------- | ------------------------------------------------------------ | ------------------------------------------------------------- | ------------------------- |
+| `tls`         | `UVCPP_ENABLE_OPENSSL`                                       | `UVCPP_OPENSSL_ENABLE`                                        | `ssl/uvcpp_ssl_context.h` |
+| `http2`       | `UVCPP_ENABLE_NGHTTP2`                                       | `UVCPP_NGHTTP2_ENABLE`                                        | `http2/uvcpp_h2_common.h` |
+| `http3`       | `UVCPP_ENABLE_HTTP3`, `UVCPP_ENABLE_QUIC`, `UVCPP_BUILD_WEB` | `UVCPP_HTTP3_ENABLE`, `UVCPP_QUIC_ENABLE`, `UVCPP_WEB_ENABLE` | `http3/uvcpp_h3_common.h` |
+| `websocket`   | `UVCPP_BUILD_WEB`, `UVCPP_BUILD_WEBAPP`                      | `UVCPP_WEB_ENABLE`, `UVCPP_WEBAPP_ENABLE`                     | `web/uvcpp_ws_server.h`   |
+| `soap`        | `UVCPP_BUILD_WEB`, `UVCPP_BUILD_WEBAPP`                      | `UVCPP_WEB_ENABLE`, `UVCPP_WEBAPP_ENABLE`                     | `webapp/uvcpp_web_app.h`  |
+| `http-client` | `UVCPP_BUILD_WEB`, `UVCPP_WEB_CLIENT`                        | `UVCPP_WEB_ENABLE`, `UVCPP_WEB_CLIENT_ENABLE`                 | `web/uvcpp_http_client.h` |
+| `db`          | `UVCPP_ENABLE_DB`                                            | `UVCPP_DB_ENABLE`                                             | `db`                      |
+| `redis`       | `UVCPP_ENABLE_REDIS`                                         | `UVCPP_REDIS_ENABLE`                                          | `redis/uvcpp_redis.h`     |
+| `grpc`        | _(none)_                                                     | _(none)_                                                      | `grpc`                    |
 
 ### The macros are always defined
 

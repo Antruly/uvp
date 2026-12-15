@@ -188,7 +188,7 @@ That last rule is the one that shapes everything else. A tool that says
 Templates: `hello-http`, `rest-api`, `websocket-echo`, `websocket-test`,
 `soap-service`, `static-files`, `http3-service`.
 
-Features: `tls`, `http2`, `http3`, `grpc`, `websocket`, `soap`, `db`, `redis`. Each maps
+Features: `tls`, `http2`, `http3`, `grpc`, `websocket`, `http-client`, `soap`, `db`, `redis`. Each maps
 to real libuvcpp CMake switches and configuration macros; the mapping is
 documented, including the one feature libuvcpp has no switch for.
 
@@ -207,6 +207,11 @@ any other template is a build requirement, as every feature is, and no more.
 `GET /cache/:key` and `POST /cache/:key`; `UVP_REDIS_URL` selects the server and
 the routes return `503` until the asynchronous connection succeeds, rather than
 reporting an absent key that was never read.
+
+`http-client` enables libuvcpp's outbound HTTP/1.1 client. The `http-fetch`
+module installs `GET /fetch`, which calls `UVP_FETCH_URL` and returns the
+upstream status and bytes. A connect or request failure is a `502`; the target
+is configuration, not a caller-supplied URL.
 
 ## Template registry
 

@@ -191,7 +191,8 @@ instrumented. `--event-payloads verbatim` keeps the text itself
 instead; the policy is compiled into the service and recorded in `uvp.json`, and
 asking for it without `evidence-log` is refused rather than quietly ignored. Some combinations are
 refused before a file is written: an unknown or repeated name, `websocket-echo`
-without `--features websocket`, `static-console` without the two modules its page
+without `--features websocket`, `redis-cache` without `redis`, `http-fetch`
+without `http-client`, `static-console` without the two modules its page
 drives, and a module whose exact route the template already registers (`health`
 on `rest-api`, for example). `http3-service` composes no modules at all — it is
 written against `uvcpp_http_server`, and the modules are written against
@@ -222,6 +223,7 @@ The default paths are:
 | `websocket-echo` | `src/modules/websocket_echo.cpp` | `src/modules/websocket_echo.h` |
 | `static-console` | `src/modules/static_console.cpp` | `src/modules/static_console.h` |
 | `redis-cache`    | `src/modules/redis_cache.cpp`    | `src/modules/redis_cache.h`    |
+| `http-fetch`     | `src/modules/http_fetch.cpp`     | `src/modules/http_fetch.h`     |
 
 Use `--module-file MODULE=PATH` to override one source. The header is derived by
 replacing the final `.cpp` with `.h`:

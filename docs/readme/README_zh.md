@@ -167,7 +167,7 @@ libuvcpp —— 于是失败变成一行可读的错误，而不是 libuvcpp 自
 模板：`hello-http`、`rest-api`、`websocket-echo`、`websocket-test`、`soap-service`、
 `static-files`、`http3-service`。
 
-特性：`tls`、`http2`、`http3`、`grpc`、`websocket`、`soap`、`db`、`redis`。
+特性：`tls`、`http2`、`http3`、`grpc`、`websocket`、`http-client`、`soap`、`db`、`redis`。
 每一项都对应真实存在的 libuvcpp CMake 开关和配置宏；这份映射有完整文档，
 包括 libuvcpp 没有对应开关的那一项。
 
@@ -182,6 +182,10 @@ JSON 两者完全一致。在别的模板上声明 `db` 和其它特性一样，
 `redis` 会接入真实的 Redis 客户端。`redis-cache` 模块注册
 `GET /cache/:key` 与 `POST /cache/:key`；连接串来自 `UVP_REDIS_URL`，异步连接
 完成前路由返回 `503`，不会把“未连接”伪装成“键不存在”。
+
+`http-client` 会启用 libuvcpp 的出站 HTTP/1.1 客户端。`http-fetch` 模块注册
+`GET /fetch`，按 `UVP_FETCH_URL` 发起请求并原样返回上游状态码和响应体；连接或请求
+失败返回 `502`。目标来自部署配置，不是调用方传入的任意 URL。
 
 ## 模板仓库
 

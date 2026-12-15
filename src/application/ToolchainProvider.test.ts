@@ -22,6 +22,7 @@ const CONFIG_DECIDED: readonly (readonly [UvpFeature, readonly string[]])[] = [
   ["soap", ["UVCPP_WEB_ENABLE", "UVCPP_WEBAPP_ENABLE"]],
   ["db", ["UVCPP_DB_ENABLE"]],
   ["redis", ["UVCPP_REDIS_ENABLE"]],
+  ["http-client", ["UVCPP_WEB_ENABLE", "UVCPP_WEB_CLIENT_ENABLE"]],
 ];
 
 const probeAnswering =
@@ -44,6 +45,14 @@ describe("FEATURE_REQUIREMENTS", () => {
       expect(header.startsWith("/"), feature).toBe(false);
       expect(header.startsWith(".."), feature).toBe(false);
     }
+  });
+
+  it("gates the HTTP client on the web layer and its own sub-switch", () => {
+    expect(FEATURE_REQUIREMENTS["http-client"]).toEqual({
+      cmakeOptions: ["UVCPP_BUILD_WEB", "UVCPP_WEB_CLIENT"],
+      configSymbols: ["UVCPP_WEB_ENABLE", "UVCPP_WEB_CLIENT_ENABLE"],
+      header: "web/uvcpp_http_client.h",
+    });
   });
 
   it("gates Redis on the switch libuvcpp actually builds it with", () => {

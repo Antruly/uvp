@@ -292,6 +292,63 @@ describe("uvp init redis cache module", () => {
   });
 });
 
+describe("uvp init http-fetch module", () => {
+  it("writes an outbound client with its parser and route", async () => {
+    const root = await temporaryRoot();
+    const result = await run([
+      "init",
+      root,
+      "--name",
+      "svc",
+      "--template",
+      "hello-http",
+      "--features",
+      "http-client",
+      "--modules",
+      "http-fetch",
+      "--module-layout",
+      "split",
+      "--json",
+    ]);
+    expect(result.code, result.stderr).toBe(0);
+    const output = json(result);
+    expectContractOutput(output);
+    expect(output["module_files"]).toEqual({
+      "http-fetch": {
+        source: "src/modules/http_fetch.cpp",
+        header: "src/modules/http_fetch.h",
+      },
+    });
+    const module = await readFile(path.join(root, "src", "modules", "http_fetch.cpp"), "utf8");
+    expect(module).toContain("#include <web/uvcpp_http_client.h>");
+    expect(module).toContain('app.get("/fetch"');
+    expect(module).toContain("uvcpp_http_client client;");
+    expect(module).toContain("UVP_FETCH_URL");
+    const main = await readFile(path.join(root, "src", "main.cpp"), "utf8");
+    expect(main).toContain("uvp_install_http_fetch(app);");
+    expect(main).not.toContain('app.get("/fetch"');
+  });
+
+  it("refuses the outbound fetch without its feature", async () => {
+    const root = await temporaryRoot();
+    const result = await run([
+      "init",
+      root,
+      "--name",
+      "svc",
+      "--template",
+      "hello-http",
+      "--modules",
+      "http-fetch",
+      "--json",
+    ]);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain("http-fetch");
+    expect(result.stderr).toContain("http-client");
+    expect(existsSync(path.join(root, "src"))).toBe(false);
+  });
+});
+
 describe("uvp init module layout for a stored package", () => {
   const packageAt = async (root: string): Promise<string> => {
     const dir = path.join(root, "package");

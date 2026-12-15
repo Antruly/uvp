@@ -742,6 +742,7 @@ const MODULE_INCLUDES: Readonly<Record<UvpModule, readonly string[]>> = {
     "#include <iostream>",
     "#include <memory>",
   ],
+  "http-fetch": ["#include <web/uvcpp_http_client.h>", "#include <cstdlib>", "#include <string>"],
 };
 
 /**
@@ -816,6 +817,7 @@ const MODULE_HEADER_EXPORTS: Readonly<Record<UvpModule, readonly string[]>> = {
   "websocket-echo": [],
   "static-console": [],
   "redis-cache": [],
+  "http-fetch": [],
 };
 
 /**
@@ -887,6 +889,8 @@ const splitModuleState = (input: TemplateInput, module: UvpModule): string => {
         return "";
       case "redis-cache":
         return REDIS_DECLARATIONS;
+      case "http-fetch":
+        return HTTP_FETCH_DECLARATIONS;
       case "echo-log":
         return ECHO_LOG_DECLARATIONS;
       case "evidence-log":
@@ -921,6 +925,7 @@ const splitModuleExports = (input: TemplateInput, module: UvpModule): string => 
     case "static-console":
     case "websocket-echo":
     case "redis-cache":
+    case "http-fetch":
       return "";
   }
 };
@@ -1288,6 +1293,7 @@ const moduleNamespaceBlock = (input: TemplateInput): string => {
   const body = [
     ...(modules.includes("echo-log") ? [ECHO_LOG_DECLARATIONS] : []),
     ...(modules.includes("redis-cache") ? [REDIS_DECLARATIONS] : []),
+    ...(modules.includes("http-fetch") ? [HTTP_FETCH_DECLARATIONS] : []),
     ...(evidence === "" ? [] : [evidence]),
   ].join("");
   return body === "" ? "" : `\nnamespace {\n${body}\n}  // namespace\n`;
@@ -1449,6 +1455,77 @@ ${recordBinary}${evidenceBinary}      connection->send_binary(reinterpret_cast<c
   });
 `;
 };
+
+/**
+ * Parse the one URL shape the outbound client supports.
+ *
+ * This is deliberately not a general URL parser: the generated module accepts
+ * only `http://host[:port]/path`, because that is the surface its feature was
+ * tested against. HTTPS, userinfo, queries, and redirects are not invented here;
+ * callers that need them should use a dedicated client rather than assuming this
+ * one handles them.
+ */
+const HTTP_FETCH_DECLARATIONS = `
+bool uvp_parse_http_fetch_url(const std::string& url,
+                              std::string& host,
+                              int& port,
+                              std::string& path) {
+  const std::string prefix = "http://";
+  if (url.compare(0, prefix.size(), prefix) != 0) return false;
+  const std::string rest = url.substr(prefix.size());
+  const std::size_t slash = rest.find('/');
+  const std::string authority = slash == std::string::npos ? rest : rest.substr(0, slash);
+  path = slash == std::string::npos ? "/" : rest.substr(slash);
+  if (authority.empty()) return false;
+  const std::size_t colon = authority.rfind(':');
+  if (colon == std::string::npos) {
+    host = authority;
+    port = 80;
+  } else {
+    host = authority.substr(0, colon);
+    const std::string port_text = authority.substr(colon + 1);
+    if (host.empty() || port_text.empty()) return false;
+    port = std::atoi(port_text.c_str());
+  }
+  return port > 0 && port <= 65535;
+}
+`;
+
+const httpFetchRoute = `
+  app.get("/fetch", [](uvcpp_web_request&, uvcpp_web_response& resp, uvcpp_web_next) {
+    const char* env = std::getenv("UVP_FETCH_URL");
+    const std::string target =
+        (env == nullptr || env[0] == '\\0') ? "http://127.0.0.1:8080/" : std::string(env);
+    std::string host;
+    std::string path;
+    int port = 0;
+    if (!uvp_parse_http_fetch_url(target, host, port, path)) {
+      resp.status(500).json_str(R"({"error":"UVP_FETCH_URL must be http://host[:port]/path"})");
+      resp.end();
+      return;
+    }
+
+    // This module is a deliberately small reference, not a production proxy.
+    // connect_wait/send_wait block the app's loop for at most the two deadlines
+    // below; that is why the deadlines are bounded and why the route has no
+    // caller-supplied URL.
+    uvcpp_http_client client;
+    if (client.connect_wait(host.c_str(), port, 3000) != 0) {
+      resp.status(502).json_str(R"({"error":"outbound connect failed"})");
+      resp.end();
+      return;
+    }
+    uvcpp_http_response upstream;
+    if (client.send_wait(uvcpp_http_request::make_get(path), upstream, 5000) != 0) {
+      resp.status(502).json_str(R"({"error":"outbound request failed"})");
+      resp.end();
+      return;
+    }
+    resp.status(upstream.status_code).body(upstream.body.to_string(),
+                                            "text/plain; charset=utf-8");
+    resp.end();
+  });
+`;
 
 const staticConsoleRoute = `
   // Run from the project root: a relative document root is resolved there.
@@ -1634,6 +1711,7 @@ const MODULE_ROUTES: Readonly<Record<UvpModule, (input: TemplateInput) => string
   "websocket-echo": websocketEchoRoute,
   "static-console": () => staticConsoleRoute,
   "redis-cache": () => redisCacheRoute,
+  "http-fetch": () => httpFetchRoute,
 };
 
 /** The route registrations a selection adds to a template, in canonical order. */
@@ -2578,6 +2656,34 @@ and \`POST /cache/:key\` stores the request body and returns \`201\`.
 };
 
 /**
+ * The section an outbound-HTTP workspace's README needs.
+ *
+ * The target is deployment configuration, not a query parameter: a generated
+ * route that fetched an arbitrary URL would be an SSRF surface and would make
+ * every request's destination a caller's choice. `UVP_FETCH_URL` fixes one
+ * destination, and the route's blocking deadlines are part of the contract.
+ */
+const httpClientReadme = (input: TemplateInput): string => {
+  if (!input.features.includes("http-client")) return "";
+  return `
+## Outbound HTTP
+
+The \`http-fetch\` module answers \`GET /fetch\` by calling one configured
+upstream with libuvcpp's HTTP/1.1 client. Set the target before starting:
+
+\`\`\`bash
+UVP_FETCH_URL=http://127.0.0.1:9000/health ./build/${input.name}
+\`\`\`
+
+The accepted form is \`http://host[:port]/path\`; HTTPS, userinfo, queries and
+redirects are not part of this reference module. The upstream status and body
+are returned unchanged when the request succeeds, and a connect or request
+failure is a \`502\`. The client calls are synchronous with 3 s and 5 s
+deadlines, so the route is a small reference rather than an arbitrary proxy.
+`;
+};
+
+/**
  * The section an HTTP/3 workspace's README needs and the others must not carry.
  *
  * Two things about this service are not visible from the source in the way they
@@ -2723,7 +2829,7 @@ binary's location:
 \`\`\`
 
 ${portNote(template, input)}
-${tlsReadme(input)}${databaseReadme(input)}${redisReadme(input)}${template === "http3-service" ? http3Readme(input) : ""}${frontendReadme(template, input)}
+${tlsReadme(input)}${databaseReadme(input)}${redisReadme(input)}${httpClientReadme(input)}${template === "http3-service" ? http3Readme(input) : ""}${frontendReadme(template, input)}
 ## Verify
 
 \`\`\`bash
