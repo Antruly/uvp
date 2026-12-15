@@ -117,6 +117,16 @@ export const workspaceCreateContract = defineTool({
             "`orm` enables the ORM layer; `orm-crud` uses it for a single-table SQLite sample. " +
             "`capi` enables the C ABI that the `capi-service` template calls from C++.",
         ),
+      db_driver: z
+        .enum(["sqlite", "mysql", "postgres", "odbc", "oracle", "mongodb"])
+        .optional()
+        .describe(
+          "Explicit database driver for the workspace. Recorded in uvp.json as `db_driver` and " +
+            "enforced at run time: the service refuses a UVP_DATABASE_URL that names a different " +
+            "driver, and a non-SQLite driver never falls back to SQLite. Requires the `db` feature. " +
+            "Builds are refused up front if the installed libuvcpp was built without the backend " +
+            "(see `uvp doctor --features db`).",
+        ),
       port: z.number().int().min(1).max(65535).default(8080),
       modules: z
         .array(z.enum(UVP_MODULES))

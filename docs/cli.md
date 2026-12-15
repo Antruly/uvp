@@ -159,6 +159,25 @@ The switches that would enable them are emitted as comments in the generated
 `CMakeLists.txt`, because a feature cannot be retrofitted into an installed
 library.
 
+### Explicit database driver (`--db-driver`)
+
+With `--features db`, `--db-driver DRIVER` declares the database backend the
+workspace is written for: `sqlite`, `mysql`, `postgres`, `odbc`, `oracle`, or
+`mongodb`. The selection is recorded in `uvp.json` as `db_driver`.
+
+- `uvp init` refuses `--db-driver` without `--features db`, and refuses a name
+  outside that set.
+- `uvp build` refuses before configure when the installed libuvcpp was built
+  without the matching `UVCPP_DB_<DRIVER>_ENABLE` switch, naming the CMake option
+  to rebuild with (this is the switch `uvp doctor --features db` reports).
+- `uvp run` refuses a `UVP_DATABASE_URL` whose scheme differs from the declared
+  driver, naming both drivers, and never falls back to SQLite for a declared
+  non-SQLite driver. The generated service repeats the check if started directly,
+  and prints `database driver: <driver>` plus the `UVCPP_DB_*_LIBRARY` path it
+  was given.
+- When the declared driver is `postgres`, the generated SQL uses `$1`/`$2`
+  placeholders; the other dialects use `?`.
+
 ### Application modules
 
 `--modules` composes uvp's own application code into the template. These are not

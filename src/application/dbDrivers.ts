@@ -23,6 +23,108 @@ import { join } from "node:path";
 
 export type DbScheme = "sqlite" | "mysql" | "postgres" | "odbc" | "oracle" | "mongodb";
 
+/** Every driver name a workspace may declare. */
+export const DB_DRIVERS = [
+  "sqlite",
+  "mysql",
+  "postgres",
+  "odbc",
+  "oracle",
+  "mongodb",
+] as const satisfies readonly DbScheme[];
+
+/** Whether a raw string names a driver this uvp knows. */
+export const isDbScheme = (value: unknown): value is DbScheme =>
+  typeof value === "string" &&
+  (DB_DRIVERS as readonly string[]).includes(
+    value.trim().toLowerCase() === "postgresql" ? "postgres" : value.trim().toLowerCase(),
+  );
+
+/** The `UVCPP_DB_*_ENABLE` config symbol a libuvcpp build must define for a driver. */
+export const dbDriverConfigSymbol = (scheme: DbScheme): string => {
+  switch (scheme) {
+    case "sqlite":
+      return "UVCPP_DB_SQLITE_ENABLE";
+    case "mysql":
+      return "UVCPP_DB_MYSQL_ENABLE";
+    case "postgres":
+      return "UVCPP_DB_PGSQL_ENABLE";
+    case "odbc":
+      return "UVCPP_DB_ODBC_ENABLE";
+    case "oracle":
+      return "UVCPP_DB_ORACLE_ENABLE";
+    case "mongodb":
+      return "UVCPP_DB_MONGODB_ENABLE";
+  }
+};
+
+/** The CMake option that turns a driver backend on when building libuvcpp. */
+export const dbDriverCmakeOption = (scheme: DbScheme): string => {
+  switch (scheme) {
+    case "sqlite":
+      return "UVCPP_ENABLE_DB_SQLITE";
+    case "mysql":
+      return "UVCPP_ENABLE_DB_MYSQL";
+    case "postgres":
+      return "UVCPP_ENABLE_DB_PGSQL";
+    case "odbc":
+      return "UVCPP_ENABLE_DB_ODBC";
+    case "oracle":
+      return "UVCPP_ENABLE_DB_ORACLE";
+    case "mongodb":
+      return "UVCPP_ENABLE_DB_MONGODB";
+  }
+};
+
+export type DbDriverSelection =
+  | { readonly ok: true; readonly scheme: DbScheme }
+  | { readonly ok: false; readonly scheme?: DbScheme; readonly message: string };
+
+/**
+ * Whether the declared driver agrees with the connection string the service
+ * will be given.
+ *
+ * A workspace that declares `mysql` and is started with `postgres://` would pass
+ * the client-library preflight (libpq is present) and then run the MySQL template
+ * against PostgreSQL — or silently use SQLite when the URL is unset. Both are
+ * refused here, before any process starts, with both names in the message.
+ */
+export const checkDeclaredDbDriver = (
+  declared: DbScheme | undefined,
+  url: string | undefined,
+): DbDriverSelection => {
+  if (declared === undefined) {
+    if (url === undefined || url.trim() === "") return { ok: true, scheme: "sqlite" };
+    return { ok: true, scheme: dbSchemeOf(url) ?? "sqlite" };
+  }
+  const trimmed = (url ?? "").trim();
+  if (trimmed === "") {
+    if (declared === "sqlite") return { ok: true, scheme: "sqlite" };
+    return {
+      ok: false,
+      scheme: "sqlite",
+      message:
+        `The workspace declares db_driver ${declared}, but UVP_DATABASE_URL is not set, so it ` +
+        "would fall back to sqlite.",
+    };
+  }
+  const scheme = dbSchemeOf(trimmed);
+  if (scheme === undefined) {
+    return {
+      ok: false,
+      message: "UVP_DATABASE_URL is not a recognised database URL.",
+    };
+  }
+  if (scheme !== declared) {
+    return {
+      ok: false,
+      scheme,
+      message: `The workspace declares db_driver ${declared}, but UVP_DATABASE_URL selects ${scheme}.`,
+    };
+  }
+  return { ok: true, scheme };
+};
+
 export interface DbDriverSpec {
   readonly scheme: DbScheme;
   readonly envVars: readonly string[];
