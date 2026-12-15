@@ -37,12 +37,20 @@ import {
   defaultModules,
   duplicateModules,
   isUvpModule,
+  isUvpModuleLayout,
   moduleDependencyProblem,
   moduleFeatureProblem,
+  moduleFileAssignmentsProblem,
+  moduleFileCollisionProblem,
   moduleRouteConflictProblem,
+  modulesNamedByAssignments,
+  resolveModuleFiles,
   resolveModules,
   unknownModules,
   type UvpModule,
+  type UvpModuleFileAssignment,
+  type UvpModuleFileMap,
+  type UvpModuleLayout,
 } from "../domain/modules.js";
 import { renderTemplatePackageWorkspace } from "./TemplatePackageRender.js";
 import type { StoredTemplatePackageSource } from "./TemplateStore.js";
@@ -83,6 +91,15 @@ export interface CreateWorkspaceResult {
    * template's default expanded to.
    */
   readonly modules: readonly UvpModule[];
+  /**
+   * Where the modules were written.
+   *
+   * `single` when they live in `src/main.cpp`; `split` when each has its own
+   * header and source, which `moduleFiles` then names.
+   */
+  readonly moduleLayout: UvpModuleLayout;
+  /** The source and header each module was written to, in a split layout. */
+  readonly moduleFiles: Readonly<Partial<Record<UvpModule, UvpModuleFileMap>>>;
   /**
    * The static skins the workspace was born with, in canonical order.
    *
@@ -362,6 +379,21 @@ export class WorkspaceService {
      */
     modules?: readonly string[] | undefined;
     /**
+     * The layout to write the modules in; absent means `single`.
+     *
+     * A string for the same reason `modules` is: this boundary refuses an
+     * unknown layout with a named error rather than casting it upstream.
+     */
+    moduleLayout?: string | undefined;
+    /**
+     * Per-module source overrides, as the CLI parsed `--module-file`.
+     *
+     * The modules are not checked for existence here in the sense of the
+     * vocabulary — `module` is a string so an unknown name reaches this
+     * boundary and is refused with the same message `--modules` gets.
+     */
+    moduleFiles?: readonly UvpModuleFileAssignment[] | undefined;
+    /**
      * What the evidence log keeps of a message payload.
      *
      * A string for the same reason `modules` is: this is where an unknown value
@@ -415,6 +447,8 @@ export class WorkspaceService {
       const builtInOnly = [
         input.features === undefined ? undefined : "features",
         input.modules === undefined ? undefined : "modules",
+        input.moduleLayout === undefined ? undefined : "module_layout",
+        input.moduleFiles === undefined ? undefined : "module_files",
         input.eventPayloads === undefined ? undefined : "event_payloads",
         input.frontends === undefined ? undefined : "frontends",
       ].filter((name): name is string => name !== undefined);
@@ -449,6 +483,8 @@ export class WorkspaceService {
           digest: input.templatePackage.package.digest,
         },
         modules: [],
+        moduleLayout: "single",
+        moduleFiles: {},
         frontends: [...rendered.frontends],
         files: createdFiles,
         routes: [...rendered.routes],
@@ -491,7 +527,54 @@ export class WorkspaceService {
     // it would be a claim the source does not support, and a half-written one is
     // worse than a refusal because the caller has to clean it up.
     const requested = input.modules ?? defaultModules(template);
-    const unknown = unknownModules(requested);
+    // A layout is a closed vocabulary too. Refused before the module checks
+    // because an unknown value changes how every later message would be read.
+    if (input.moduleLayout !== undefined && !isUvpModuleLayout(input.moduleLayout)) {
+      throw new UvpFailure({
+        code: "invalid_request",
+        message: `Unknown module layout: ${input.moduleLayout}. ` + "Known layouts: single, split.",
+        remediation: { action: "Pass --module-layout single or --module-layout split." },
+        details: { module_layout: input.moduleLayout },
+      });
+    }
+    const moduleLayout: UvpModuleLayout = input.moduleLayout ?? "single";
+    const moduleFiles = input.moduleFiles ?? [];
+    if (moduleLayout === "single" && moduleFiles.length > 0) {
+      throw new UvpFailure({
+        code: "invalid_request",
+        message:
+          "--module-file writes a module into its own file, which the single layout does not do.",
+        remediation: {
+          action: "Pass --module-layout split, or drop --module-file.",
+        },
+      });
+    }
+    // `--module-file` names a module that is selected, whether or not
+    // `--modules` did. The completion happens before the unknown/duplicate
+    // checks so a name only `--module-file` mentions is refused by the same
+    // message as one in `--modules`.
+    const moduleFileProblem = moduleFileAssignmentsProblem(moduleFiles);
+    if (moduleFileProblem !== undefined) {
+      throw new UvpFailure({
+        code: "invalid_request",
+        message: moduleFileProblem,
+        remediation: {
+          action:
+            "Give each module one source path under src/, ending in .cpp, and name each module " +
+            "at most once.",
+        },
+        details: { module_files: moduleFiles.map((file) => ({ ...file })) },
+      });
+    }
+    const namedModules = modulesNamedByAssignments(moduleFiles);
+    // `--module-file` completes the selection; it must not turn a module the
+    // template already selects into a duplicate. Duplicates the caller typed in
+    // `--modules` are still caught, because that is the list they wrote.
+    const selectedNames = [
+      ...requested,
+      ...namedModules.filter((module) => !requested.includes(module)),
+    ];
+    const unknown = unknownModules(selectedNames);
     if (unknown.length > 0) {
       throw new UvpFailure({
         code: "invalid_request",
@@ -515,7 +598,7 @@ export class WorkspaceService {
         details: { duplicated: [...duplicated] },
       });
     }
-    const modules = resolveModules(requested.filter(isUvpModule));
+    const modules = resolveModules(selectedNames.filter(isUvpModule));
     if (template === "http3-service" && modules.length > 0) {
       // Not a route conflict but a layering one: this template's routes are
       // registered on `uvcpp_http_server`, and every module is written against
@@ -572,6 +655,18 @@ export class WorkspaceService {
             "Drop the conflicting module, or choose a template that does not already serve that route.",
         },
         details: { template: template, modules: [...modules] },
+      });
+    }
+
+    const collision = moduleFileCollisionProblem(modules, moduleFiles);
+    if (collision !== undefined) {
+      throw new UvpFailure({
+        code: "invalid_request",
+        message: collision,
+        remediation: {
+          action: "Give each selected module a distinct source path with --module-file.",
+        },
+        details: { modules: [...modules] },
       });
     }
 
@@ -709,17 +804,24 @@ export class WorkspaceService {
       port: input.port,
       features: features,
       modules,
+      layout: moduleLayout,
+      moduleFiles,
       frontends,
       ...(input.eventPayloads === undefined ? {} : { eventPayloads: input.eventPayloads }),
     });
 
     const created = await writeGeneratedFiles(root, files);
 
+    const resolvedModuleFiles =
+      moduleLayout === "split" ? resolveModuleFiles(modules, moduleFiles) : {};
+
     return {
       workspaceId: workspaceIdOf(root),
       path: root,
       template: template,
       modules,
+      moduleLayout,
+      moduleFiles: resolvedModuleFiles,
       frontends,
       files: created,
       routes: templateRoutes(template, features, modules, frontends),

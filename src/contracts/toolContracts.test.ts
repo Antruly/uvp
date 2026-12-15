@@ -416,6 +416,41 @@ describe("the workspace name", () => {
   });
 });
 
+/**
+ * The module layout is part of the same public contract as the template and the
+ * module list: an MCP client must be able to ask for a split tree without
+ * inventing a second, CLI-only vocabulary.
+ */
+describe("the workspace module layout", () => {
+  const create = requireToolContract("uvp_workspace_create");
+  const parse = (input: Record<string, unknown>): boolean =>
+    create.inputSchema.safeParse({ path: "/tmp/uvp-workspace", name: "svc", ...input }).success;
+
+  it("accepts a split layout and per-module source overrides", () => {
+    expect(
+      parse({
+        template: "websocket-test",
+        module_layout: "split",
+        module_files: [{ module: "health", source: "src/modules/health.cpp" }],
+      }),
+    ).toBe(true);
+  });
+
+  it("keeps the old input valid by defaulting the layout", () => {
+    expect(parse({ template: "hello-http" })).toBe(true);
+  });
+
+  it("refuses an unknown layout and an unknown module", () => {
+    expect(parse({ template: "hello-http", module_layout: "multiple" })).toBe(false);
+    expect(
+      parse({
+        template: "hello-http",
+        module_files: [{ module: "metrics", source: "src/metrics.cpp" }],
+      }),
+    ).toBe(false);
+  });
+});
+
 /** Keys the schema requires, as opposed to the ones it merely accepts. */
 const requiredKeys = (schema: z.ZodType): readonly string[] => {
   if (!(schema instanceof z.ZodObject)) throw new Error("not an object schema");

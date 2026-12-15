@@ -580,6 +580,10 @@ export const createToolHandlers = (
           port: input.port,
           force: input.force,
           ...(input.modules === undefined ? {} : { modules: input.modules }),
+          ...(input.module_layout === undefined ? {} : { moduleLayout: input.module_layout }),
+          ...(input.module_files === undefined
+            ? {}
+            : { moduleFiles: input.module_files.map((file) => ({ ...file })) }),
           ...(input.event_payloads === undefined ? {} : { eventPayloads: input.event_payloads }),
           ...(input.frontends === undefined ? {} : { frontends: input.frontends }),
         });
@@ -621,6 +625,10 @@ export const createToolHandlers = (
             ? {}
             : { template_package: { ...created.templatePackage } }),
           modules: [...created.modules],
+          module_layout: created.moduleLayout,
+          ...(Object.keys(created.moduleFiles).length === 0
+            ? {}
+            : { module_files: { ...created.moduleFiles } }),
           frontends: [...created.frontends],
           files: created.files.map((file) => ({
             path: file.path,

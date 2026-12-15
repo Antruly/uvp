@@ -8,6 +8,7 @@ import { UVP_EVENT_PAYLOAD_POLICIES } from "../domain/eventPayloadPolicy.js";
 import { UVP_FEATURES } from "../domain/features.js";
 import { UVP_FRONTEND_APPS, UVP_FRONTEND_SELECTIONS } from "../domain/frontends.js";
 import { UVP_MODULES } from "../domain/modules.js";
+import { UVP_MODULE_LAYOUTS } from "../domain/modules.js";
 import { parseTemplatePackageVersion } from "../domain/templatePackage.js";
 import { TOOLCHAIN_KINDS } from "../domain/toolchain.js";
 import { WORKSPACE_NAME_MESSAGE, WORKSPACE_NAME_PATTERN } from "../domain/workspaceName.js";
@@ -117,6 +118,35 @@ export const workspaceCreateContract = defineTool({
             "`websocket-echo` and `echo-log`. A module whose exact route the template already " +
             "serves is refused, as is any module on `http3-service`.",
         ),
+      module_layout: z
+        .enum(UVP_MODULE_LAYOUTS)
+        .optional()
+        .describe(
+          "Where application modules are written. `single` (the default) keeps every module in " +
+            "`src/main.cpp`, exactly as earlier versions generated it. `split` writes one header and " +
+            "one source per module under `src/`, and wires `main.cpp`, `CMakeLists.txt`, and " +
+            "`uvp.json` to them. The template's own base routes stay in `main.cpp` in both layouts.",
+        ),
+      module_files: z
+        .array(
+          z.object({
+            module: z.enum(UVP_MODULES),
+            source: z
+              .string()
+              .min(1)
+              .describe(
+                "Workspace-relative path under `src/`, ending in `.cpp`, with no `..` segments. " +
+                  "The header path is derived by replacing `.cpp` with `.h`.",
+              ),
+          }),
+        )
+        .optional()
+        .describe(
+          "Per-module source overrides for a split layout, as `{module, source}` objects. " +
+            "Naming a module here selects it and implies `module_layout: split`; passing it with " +
+            "an explicit `single` layout is refused. Paths must be unique per source and per " +
+            "derived header, and may not name a generated file such as `src/main.cpp`.",
+        ),
       event_payloads: z
         .enum(UVP_EVENT_PAYLOAD_POLICIES)
         .optional()
@@ -180,6 +210,22 @@ export const workspaceCreateContract = defineTool({
      * checked. This is the set the generated source and `uvp.json` agree on.
      */
     modules: z.array(z.enum(UVP_MODULES)),
+    /**
+     * Where the modules were written.
+     *
+     * `single` when every module is in `src/main.cpp`, `split` when each has its
+     * own header and source. Reported so a caller can tell which tree to read
+     * without opening `uvp.json`.
+     */
+    module_layout: z.enum(UVP_MODULE_LAYOUTS),
+    /**
+     * The source and header each module was written to, for a split layout.
+     *
+     * Absent in `single`, where the answer is `src/main.cpp` for every module.
+     */
+    module_files: z
+      .partialRecord(z.enum(UVP_MODULES), z.object({ source: z.string(), header: z.string() }))
+      .optional(),
     /** The frontends the workspace carries, in canonical order. */
     frontends: z.array(z.enum(UVP_FRONTEND_SELECTIONS)),
     files: z.array(z.object({ path: z.string(), bytes: z.number().int(), digest: z.string() })),

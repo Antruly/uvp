@@ -146,6 +146,7 @@ export const renderWorkspaceCreate = (output: Record<string, unknown>): string[]
     // is what an explicit empty selection produced, and it is not the same
     // claim as a template that simply has no default modules.
     row("modules", modules.length === 0 ? "(none)" : modules.join(", ")),
+    row("layout", str(output["module_layout"], "single")),
     row("frontends", frontends.length === 0 ? "(none)" : frontends.join(", ")),
     row("files", `${String(files.length)} written, ${bytes(total)}`),
     ...rows("route", strings(output["routes"])),

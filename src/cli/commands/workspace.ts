@@ -10,6 +10,11 @@ import {
   requirePositional,
 } from "../args.js";
 import type { CommandSpec } from "../commandSpec.js";
+import {
+  UVP_MODULE_LAYOUTS,
+  isUvpModuleLayout,
+  type UvpModuleFileAssignment,
+} from "../../domain/modules.js";
 import { workspaceNameProblem } from "../../domain/workspaceName.js";
 
 /**
@@ -30,7 +35,8 @@ export const initCommand: CommandSpec = {
   summary: "Scaffold a buildable libuvcpp C++ project.",
   usage:
     "uvp init PATH --name NAME [--template TEMPLATE | --template-package ID@VERSION] " +
-    "[--port PORT] [--features LIST] [--modules LIST] " +
+    "[--port PORT] [--features LIST] [--modules LIST] [--module-layout single|split] " +
+    "[--module-file MODULE=PATH]... " +
     "[--event-payloads summary|verbatim] [--frontend ID|none] " +
     "[--frontends LIST] [--force] [--json]",
   positionals: [{ name: "PATH", description: "Directory to create the workspace in." }],
@@ -71,6 +77,22 @@ export const initCommand: CommandSpec = {
       description:
         "Comma-separated application modules: health, echo-log, evidence-log, websocket-echo, " +
         "static-console.",
+    },
+    {
+      name: "module-layout",
+      type: "string",
+      value: "LAYOUT",
+      description:
+        "Where the application modules are written: single (the default, everything in " +
+        "src/main.cpp) or split (one .h and .cpp per module).",
+    },
+    {
+      name: "module-file",
+      type: "list",
+      value: "MODULE=PATH",
+      description:
+        "Write MODULE's source to PATH instead of its default, under src/ and ending in .cpp. " +
+        "Repeatable; naming a module this way selects it and implies --module-layout split.",
     },
     {
       name: "event-payloads",
@@ -163,6 +185,30 @@ export const initCommand: CommandSpec = {
     );
     const modulesGiven = parsed.occurrences.some((occurrence) => occurrence.name === "modules");
     const eventPayloads = asString(parsed, "event-payloads");
+    const moduleLayoutFlag = asString(parsed, "module-layout");
+    if (moduleLayoutFlag !== undefined && !isUvpModuleLayout(moduleLayoutFlag)) {
+      flagError(
+        `--module-layout is "${moduleLayoutFlag}", not one of ${UVP_MODULE_LAYOUTS.join(", ")}.`,
+        { usage: "uvp init PATH --name NAME --module-layout split" },
+      );
+    }
+    const moduleFilesFlag = parsed.occurrences.some(
+      (occurrence) => occurrence.name === "module-file",
+    );
+    const moduleFiles = asList(parsed, "module-file").map(parseModuleFileAssignment);
+    if (moduleLayoutFlag === "single" && moduleFilesFlag) {
+      flagError(
+        "--module-layout single and --module-file ask for different layouts; --module-file " +
+          "writes a module into its own file, which single does not.",
+        { usage: "uvp init PATH --name NAME --module-file health=src/modules/health.cpp" },
+      );
+    }
+    const moduleLayout: "single" | "split" =
+      moduleLayoutFlag === undefined
+        ? moduleFiles.length > 0
+          ? "split"
+          : "single"
+        : moduleLayoutFlag;
     const force = asBoolean(parsed, "force");
     // `none` is a CLI word, not a skin: the contract's list names skins only,
     // and an explicit empty list means the same thing as omitting the flag. The
@@ -223,11 +269,32 @@ export const initCommand: CommandSpec = {
       ...(port === undefined ? {} : { port }),
       ...(features.length === 0 ? {} : { features }),
       ...(modulesGiven ? { modules } : {}),
+      ...(moduleLayout === "single" ? {} : { module_layout: moduleLayout }),
+      ...(moduleFiles.length === 0 ? {} : { module_files: moduleFiles }),
       ...(eventPayloads === undefined ? {} : { event_payloads: eventPayloads }),
       ...(frontendsGiven ? { frontends } : {}),
       ...(force === undefined ? {} : { force }),
     };
   },
+};
+
+/**
+ * Split `--module-file MODULE=PATH`.
+ *
+ * The split happens here rather than in the contract because the flag is one
+ * word and the contract takes one object. A missing `=`, an empty half, or a
+ * second `=` is a malformed flag and is refused with the accepted spelling;
+ * whether the module exists, and whether the path is writable, is the
+ * vocabulary's and the generator's question, where the answer names the module.
+ */
+const parseModuleFileAssignment = (value: string): UvpModuleFileAssignment => {
+  const at = value.indexOf("=");
+  if (at <= 0 || at === value.length - 1) {
+    flagError(`--module-file takes MODULE=PATH, not "${value}".`, {
+      usage: "uvp init PATH --name NAME --module-file health=src/modules/health.cpp",
+    });
+  }
+  return { module: value.slice(0, at), source: value.slice(at + 1) };
 };
 
 /**
