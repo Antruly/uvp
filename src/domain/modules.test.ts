@@ -93,6 +93,13 @@ describe("feature requirements", () => {
     expect(moduleFeatureProblem(["websocket-echo"], ["websocket"])).toBeUndefined();
   });
 
+  it("refuses the WebSocket probe without the ws-client feature", () => {
+    const problem = moduleFeatureProblem(["ws-probe"], []);
+    expect(problem).toContain("ws-probe");
+    expect(problem).toContain("ws-client feature");
+    expect(moduleFeatureProblem(["ws-probe"], ["ws-client"])).toBeUndefined();
+  });
+
   it("refuses the outbound fetch without the http-client feature", () => {
     const problem = moduleFeatureProblem(["http-fetch"], []);
     expect(problem).toContain("http-fetch");

@@ -167,7 +167,7 @@ libuvcpp —— 于是失败变成一行可读的错误，而不是 libuvcpp 自
 模板：`hello-http`、`rest-api`、`websocket-echo`、`websocket-test`、`soap-service`、
 `static-files`、`http3-service`。
 
-特性：`tls`、`http2`、`http3`、`grpc`、`websocket`、`http-client`、`soap`、`db`、`redis`。
+特性：`tls`、`http2`、`http3`、`grpc`、`websocket`、`http-client`、`ws-client`、`soap`、`db`、`redis`。
 每一项都对应真实存在的 libuvcpp CMake 开关和配置宏；这份映射有完整文档，
 包括 libuvcpp 没有对应开关的那一项。
 
@@ -186,6 +186,9 @@ JSON 两者完全一致。在别的模板上声明 `db` 和其它特性一样，
 `http-client` 会启用 libuvcpp 的出站 HTTP/1.1 客户端。`http-fetch` 模块注册
 `GET /fetch`，按 `UVP_FETCH_URL` 发起请求并原样返回上游状态码和响应体；连接或请求
 失败返回 `502`。目标来自部署配置，不是调用方传入的任意 URL。
+
+`ws-client` 会启用出站 WebSocket 客户端。`ws-probe` 模块注册 `GET /ws-probe`，
+向 `UVP_WS_URL` 发送一帧 `ping` 并返回对端回复；对端在限定时间内不回复返回 `504`。
 
 ## 模板仓库
 

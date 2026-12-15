@@ -26,6 +26,7 @@ export const UVP_MODULES = [
   "static-console",
   "redis-cache",
   "http-fetch",
+  "ws-probe",
 ] as const;
 
 export type UvpModule = (typeof UVP_MODULES)[number];
@@ -183,6 +184,19 @@ export const UVP_MODULE_DEFINITIONS: Readonly<Record<UvpModule, UvpModuleDefinit
     source: {
       defaultPath: "src/modules/http_fetch.cpp",
       install: "uvp_install_http_fetch",
+      phase: "routes",
+    },
+  },
+  "ws-probe": {
+    description:
+      "a GET /ws-probe route that sends one frame to UVP_WS_URL and waits for a reply (requires --features ws-client)",
+    requiresFeatures: ["ws-client"],
+    requiresModules: [],
+    routes: ["GET /ws-probe"],
+    assets: [],
+    source: {
+      defaultPath: "src/modules/ws_probe.cpp",
+      install: "uvp_install_ws_probe",
       phase: "routes",
     },
   },

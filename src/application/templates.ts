@@ -743,6 +743,13 @@ const MODULE_INCLUDES: Readonly<Record<UvpModule, readonly string[]>> = {
     "#include <memory>",
   ],
   "http-fetch": ["#include <web/uvcpp_http_client.h>", "#include <cstdlib>", "#include <string>"],
+  "ws-probe": [
+    "#include <webapp/uvcpp_web_ws_client.h>",
+    "#include <chrono>",
+    "#include <cstdlib>",
+    "#include <string>",
+    "#include <thread>",
+  ],
 };
 
 /**
@@ -818,6 +825,7 @@ const MODULE_HEADER_EXPORTS: Readonly<Record<UvpModule, readonly string[]>> = {
   "static-console": [],
   "redis-cache": [],
   "http-fetch": [],
+  "ws-probe": [],
 };
 
 /**
@@ -891,6 +899,8 @@ const splitModuleState = (input: TemplateInput, module: UvpModule): string => {
         return REDIS_DECLARATIONS;
       case "http-fetch":
         return HTTP_FETCH_DECLARATIONS;
+      case "ws-probe":
+        return "";
       case "echo-log":
         return ECHO_LOG_DECLARATIONS;
       case "evidence-log":
@@ -926,6 +936,7 @@ const splitModuleExports = (input: TemplateInput, module: UvpModule): string => 
     case "websocket-echo":
     case "redis-cache":
     case "http-fetch":
+    case "ws-probe":
       return "";
   }
 };
@@ -1527,6 +1538,47 @@ const httpFetchRoute = `
   });
 `;
 
+const wsProbeRoute = `
+  app.get("/ws-probe", [](uvcpp_web_request&, uvcpp_web_response& resp, uvcpp_web_next) {
+    const char* env = std::getenv("UVP_WS_URL");
+    const std::string target =
+        (env == nullptr || env[0] == '\\0') ? "ws://127.0.0.1:8080/echo" : std::string(env);
+    const std::string payload = "ping";
+    uvcpp_web_ws_client client;
+    std::string received;
+    bool got_text = false;
+    int last_error = 0;
+    client
+        .on_text([&](const std::string& message) {
+          received = message;
+          got_text = true;
+        })
+        .on_error([&](int error, const std::string&) { last_error = error; });
+
+    // connect_wait() drives the client's own loop. The exchange below pumps
+    // that loop for at most three seconds so a peer that accepts the upgrade
+    // and then never answers becomes a 504, not an indefinite request.
+    if (client.connect_wait(target, 3000) != 0) {
+      resp.status(502).json_str(R"({"error":"websocket connect failed"})");
+      resp.end();
+      return;
+    }
+    client.send_text(payload);
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+    while (!got_text && std::chrono::steady_clock::now() < deadline) {
+      client.run(UV_RUN_NOWAIT);
+      if (!got_text) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    if (!got_text) {
+      resp.status(504).json_str(R"({"error":"no websocket reply before the deadline"})");
+      resp.end();
+      return;
+    }
+    resp.status(200).body(received, "text/plain; charset=utf-8");
+    resp.end();
+  });
+`;
+
 const staticConsoleRoute = `
   // Run from the project root: a relative document root is resolved there.
   app.serve_static("/", "./public");
@@ -1712,6 +1764,7 @@ const MODULE_ROUTES: Readonly<Record<UvpModule, (input: TemplateInput) => string
   "static-console": () => staticConsoleRoute,
   "redis-cache": () => redisCacheRoute,
   "http-fetch": () => httpFetchRoute,
+  "ws-probe": () => wsProbeRoute,
 };
 
 /** The route registrations a selection adds to a template, in canonical order. */
@@ -2684,6 +2737,32 @@ deadlines, so the route is a small reference rather than an arbitrary proxy.
 };
 
 /**
+ * The section an outbound-WebSocket workspace's README needs.
+ *
+ * The probe is deliberately a single request/reply exchange with a deadline:
+ * it demonstrates the client's open/text/error callbacks without pretending to
+ * be a persistent gateway or hiding a peer's silence behind a 200.
+ */
+const wsClientReadme = (input: TemplateInput): string => {
+  if (!input.features.includes("ws-client")) return "";
+  return `
+## WebSocket client
+
+The \`ws-probe\` module answers \`GET /ws-probe\` by opening \`UVP_WS_URL\`,
+sending a \`ping\` text frame, waiting at most three seconds for one reply, and
+returning the reply. Set the target before starting:
+
+\`\`\`bash
+UVP_WS_URL=ws://127.0.0.1:9000/echo ./build/${input.name}
+\`\`\`
+
+A failed connect is \`502\`; a peer that never answers before the deadline is
+\`504\`, not an empty success. Only \`ws://\` is generated here; TLS (\`wss://\`)
+requires a build with OpenSSL and is not claimed by this module.
+`;
+};
+
+/**
  * The section an HTTP/3 workspace's README needs and the others must not carry.
  *
  * Two things about this service are not visible from the source in the way they
@@ -2829,7 +2908,7 @@ binary's location:
 \`\`\`
 
 ${portNote(template, input)}
-${tlsReadme(input)}${databaseReadme(input)}${redisReadme(input)}${httpClientReadme(input)}${template === "http3-service" ? http3Readme(input) : ""}${frontendReadme(template, input)}
+${tlsReadme(input)}${databaseReadme(input)}${redisReadme(input)}${httpClientReadme(input)}${wsClientReadme(input)}${template === "http3-service" ? http3Readme(input) : ""}${frontendReadme(template, input)}
 ## Verify
 
 \`\`\`bash
