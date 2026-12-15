@@ -43,7 +43,17 @@
                 "http-proxy",
                 "soap",
                 "db",
-                "redis"
+                "redis",
+                "capi",
+                "zlib",
+                "brotli",
+                "memory-pool",
+                "wsdl",
+                "orm",
+                "db-mysql",
+                "db-pgsql",
+                "db-odbc",
+                "db-mongodb"
               ]
             }
           }
@@ -393,7 +403,17 @@
                     "http-proxy",
                     "soap",
                     "db",
-                    "redis"
+                    "redis",
+                    "capi",
+                    "zlib",
+                    "brotli",
+                    "memory-pool",
+                    "wsdl",
+                    "orm",
+                    "db-mysql",
+                    "db-pgsql",
+                    "db-odbc",
+                    "db-mongodb"
                   ]
                 },
                 "status": {
@@ -545,7 +565,17 @@
                 "http-proxy",
                 "soap",
                 "db",
-                "redis"
+                "redis",
+                "capi",
+                "zlib",
+                "brotli",
+                "memory-pool",
+                "wsdl",
+                "orm",
+                "db-mysql",
+                "db-pgsql",
+                "db-odbc",
+                "db-mongodb"
               ]
             }
           },
@@ -1089,7 +1119,17 @@
                 "http-proxy",
                 "soap",
                 "db",
-                "redis"
+                "redis",
+                "capi",
+                "zlib",
+                "brotli",
+                "memory-pool",
+                "wsdl",
+                "orm",
+                "db-mysql",
+                "db-pgsql",
+                "db-odbc",
+                "db-mongodb"
               ]
             }
           },
@@ -1355,7 +1395,17 @@
                           "http-proxy",
                           "soap",
                           "db",
-                          "redis"
+                          "redis",
+                          "capi",
+                          "zlib",
+                          "brotli",
+                          "memory-pool",
+                          "wsdl",
+                          "orm",
+                          "db-mysql",
+                          "db-pgsql",
+                          "db-odbc",
+                          "db-mongodb"
                         ]
                       }
                     }
@@ -1792,7 +1842,17 @@
                     "http-proxy",
                     "soap",
                     "db",
-                    "redis"
+                    "redis",
+                    "capi",
+                    "zlib",
+                    "brotli",
+                    "memory-pool",
+                    "wsdl",
+                    "orm",
+                    "db-mysql",
+                    "db-pgsql",
+                    "db-odbc",
+                    "db-mongodb"
                   ]
                 }
               }
@@ -2214,7 +2274,17 @@
                         "http-proxy",
                         "soap",
                         "db",
-                        "redis"
+                        "redis",
+                        "capi",
+                        "zlib",
+                        "brotli",
+                        "memory-pool",
+                        "wsdl",
+                        "orm",
+                        "db-mysql",
+                        "db-pgsql",
+                        "db-odbc",
+                        "db-mongodb"
                       ]
                     }
                   }
@@ -2630,7 +2700,17 @@
                     "http-proxy",
                     "soap",
                     "db",
-                    "redis"
+                    "redis",
+                    "capi",
+                    "zlib",
+                    "brotli",
+                    "memory-pool",
+                    "wsdl",
+                    "orm",
+                    "db-mysql",
+                    "db-pgsql",
+                    "db-odbc",
+                    "db-mongodb"
                   ]
                 }
               }
@@ -3027,7 +3107,17 @@
                     "http-proxy",
                     "soap",
                     "db",
-                    "redis"
+                    "redis",
+                    "capi",
+                    "zlib",
+                    "brotli",
+                    "memory-pool",
+                    "wsdl",
+                    "orm",
+                    "db-mysql",
+                    "db-pgsql",
+                    "db-odbc",
+                    "db-mongodb"
                   ]
                 }
               }

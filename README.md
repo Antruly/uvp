@@ -188,7 +188,7 @@ That last rule is the one that shapes everything else. A tool that says
 Templates: `hello-http`, `rest-api`, `websocket-echo`, `websocket-test`,
 `soap-service`, `static-files`, `http3-service`.
 
-Features: `tls`, `http2`, `http3`, `grpc`, `websocket`, `http-client`, `ws-client`, `socks5`, `tcp`, `udp`, `http-proxy`, `soap`, `db`, `redis`. Each maps
+Features: `tls`, `http2`, `http3`, `grpc`, `websocket`, `http-client`, `ws-client`, `socks5`, `tcp`, `udp`, `http-proxy`, `soap`, `db`, `redis`, `capi`, `zlib`, `brotli`, `memory-pool`, `wsdl`, `orm`, `db-mysql`, `db-pgsql`, `db-odbc`, `db-mongodb`. Each maps
 to real libuvcpp CMake switches and configuration macros; the mapping is
 documented, including the one feature libuvcpp has no switch for.
 
@@ -230,6 +230,10 @@ sender. Both bind `127.0.0.1`.
 `http-proxy` enables the HTTP proxy server. `http-proxy` listens on
 `UVP_HTTP_PROXY_PORT` (default `8081`) at `127.0.0.1`, with CONNECT and
 absolute-URI forwarding enabled and no authentication.
+
+`capi`, `zlib`, `brotli`, `memory-pool`, `wsdl`, `orm`, `db-mysql`, `db-pgsql`,
+`db-odbc`, and `db-mongodb` are build requirements: each records the libuvcpp
+switch and macro it needs instead of generating code for that library layer.
 
 ## Template registry
 

@@ -42,6 +42,26 @@ export const UVP_FEATURES = [
   "db",
   /** The Redis client module. */
   "redis",
+  /** The C ABI surface. */
+  "capi",
+  /** zlib response compression. */
+  "zlib",
+  /** Brotli response compression. */
+  "brotli",
+  /** The expand/memory-pool allocator. */
+  "memory-pool",
+  /** The WSDL/SOAP XML layer. */
+  "wsdl",
+  /** The ORM model layer (header-probed; requires DB). */
+  "orm",
+  /** MySQL DB backend. */
+  "db-mysql",
+  /** PostgreSQL DB backend. */
+  "db-pgsql",
+  /** ODBC DB backend. */
+  "db-odbc",
+  /** MongoDB backend. */
+  "db-mongodb",
 ] as const;
 
 export type UvpFeature = (typeof UVP_FEATURES)[number];

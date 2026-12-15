@@ -70,6 +70,16 @@ truth. This table is generated from it.
 | `http-proxy`  | `UVCPP_BUILD_NET`                                            | _(header probe)_                                                 | `net/uvcpp_http_proxy_server.h` |
 | `db`          | `UVCPP_ENABLE_DB`                                            | `UVCPP_DB_ENABLE`                                                | `db`                            |
 | `redis`       | `UVCPP_ENABLE_REDIS`                                         | `UVCPP_REDIS_ENABLE`                                             | `redis/uvcpp_redis.h`           |
+| `capi`        | `UVCPP_BUILD_NET`, `UVCPP_BUILD_WEB`, `UVCPP_ENABLE_CAPI`    | `UVCPP_NET_ENABLE`, `UVCPP_WEB_ENABLE`, `UVCPP_CAPI_ENABLE`      | `capi/uvcpp_c.h`                |
+| `zlib`        | `UVCPP_BUILD_WEB`, `UVCPP_ENABLE_ZLIB`                       | `UVCPP_WEB_ENABLE`, `UVCPP_ZLIB_ENABLE`                          | `web/uvcpp_http_compress.h`     |
+| `brotli`      | `UVCPP_BUILD_WEB`, `UVCPP_ENABLE_BROTLI`                     | `UVCPP_WEB_ENABLE`, `UVCPP_BROTLI_ENABLE`                        | `web/uvcpp_http_compress.h`     |
+| `memory-pool` | `UVCPP_BUILD_EXPAND`                                         | `UVCPP_ENABLE_MEMORY_POOL`                                       | `uvcpp/uvcpp_alloc.h`           |
+| `wsdl`        | `UVCPP_BUILD_WEB`, `UVCPP_BUILD_WEBAPP`, `UVCPP_ENABLE_WSDL` | `UVCPP_WEB_ENABLE`, `UVCPP_WEBAPP_ENABLE`, `UVCPP_WSDL_ENABLE`   | `wsdl/uvcpp_soap_service.h`     |
+| `orm`         | `UVCPP_ENABLE_DB`, `UVCPP_BUILD_ORM`                         | _(header probe)_                                                 | `orm/uvcpp_orm_model.h`         |
+| `db-mysql`    | `UVCPP_ENABLE_DB`, `UVCPP_ENABLE_DB_MYSQL`                   | `UVCPP_DB_ENABLE`, `UVCPP_DB_MYSQL_ENABLE`                       | `db/uvcpp_db.h`                 |
+| `db-pgsql`    | `UVCPP_ENABLE_DB`, `UVCPP_ENABLE_DB_PGSQL`                   | `UVCPP_DB_ENABLE`, `UVCPP_DB_PGSQL_ENABLE`                       | `db/uvcpp_db.h`                 |
+| `db-odbc`     | `UVCPP_ENABLE_DB`, `UVCPP_ENABLE_DB_ODBC`                    | `UVCPP_DB_ENABLE`, `UVCPP_DB_ODBC_ENABLE`                        | `db/uvcpp_db.h`                 |
+| `db-mongodb`  | `UVCPP_ENABLE_DB`, `UVCPP_ENABLE_DB_MONGODB`                 | `UVCPP_DB_ENABLE`, `UVCPP_DB_MONGODB_ENABLE`                     | `db/uvcpp_mongo.h`              |
 | `grpc`        | _(none)_                                                     | _(none)_                                                         | `grpc`                          |
 
 ### The macros are always defined
