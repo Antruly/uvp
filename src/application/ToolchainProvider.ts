@@ -340,9 +340,11 @@ export const FEATURE_REQUIREMENTS: Record<UvpFeature, UvpFeatureRequirement> = {
     header: "webapp/uvcpp_web_ws_client.h",
   },
   socks5: {
-    // The server is part of the default-on net layer (TCP/UDP/proxy code).
+    // The header is what decides this one: 1.7.0 reports the net module on but
+    // does not ship the SOCKS5 server header, so the config symbol alone would
+    // call the feature satisfied and produce a workspace that cannot compile.
     cmakeOptions: ["UVCPP_BUILD_NET"],
-    configSymbols: ["UVCPP_NET_ENABLE"],
+    configSymbols: [],
     header: "net/uvcpp_socks5_server.h",
   },
 };

@@ -1,4 +1,6 @@
 import { execFile, execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { promisify } from "node:util";
 
 import { afterAll, describe, expect, it } from "vitest";
@@ -36,17 +38,23 @@ const hasCurl = (() => {
   }
 })();
 
+const hasSocks5Header =
+  realLibuvcpp !== undefined &&
+  existsSync(join(realLibuvcpp.prefix, "include", "net", "uvcpp_socks5_server.h"));
+
 const curl = promisify(execFile);
 
 const sleep = async (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
-describe.skipIf(realLibuvcpp === undefined || !hasCurl)(
+describe.skipIf(realLibuvcpp === undefined || !hasCurl || !hasSocks5Header)(
   realLibuvcpp === undefined
     ? `the SOCKS5 proxy module — skipped: ${skipReason}`
     : !hasCurl
       ? "the SOCKS5 proxy module — skipped: curl is not installed"
-      : `the SOCKS5 proxy module, on real CMake, libuvcpp ${realLibuvcpp.version}`,
+      : !hasSocks5Header
+        ? `the SOCKS5 proxy module — skipped: libuvcpp ${realLibuvcpp.version} does not ship net/uvcpp_socks5_server.h`
+        : `the SOCKS5 proxy module, on real CMake, libuvcpp ${realLibuvcpp.version}`,
   () => {
     afterAll(() => {
       cleanup();

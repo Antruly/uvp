@@ -24,7 +24,6 @@ const CONFIG_DECIDED: readonly (readonly [UvpFeature, readonly string[]])[] = [
   ["redis", ["UVCPP_REDIS_ENABLE"]],
   ["http-client", ["UVCPP_WEB_ENABLE", "UVCPP_WEB_CLIENT_ENABLE"]],
   ["ws-client", ["UVCPP_WEB_ENABLE", "UVCPP_WEB_WS_ENABLE", "UVCPP_WEBAPP_ENABLE"]],
-  ["socks5", ["UVCPP_NET_ENABLE"]],
 ];
 
 const probeAnswering =
@@ -49,10 +48,10 @@ describe("FEATURE_REQUIREMENTS", () => {
     }
   });
 
-  it("gates the SOCKS5 server on the net module", () => {
+  it("gates the SOCKS5 server on its header, because net on does not imply the server exists", () => {
     expect(FEATURE_REQUIREMENTS.socks5).toEqual({
       cmakeOptions: ["UVCPP_BUILD_NET"],
-      configSymbols: ["UVCPP_NET_ENABLE"],
+      configSymbols: [],
       header: "net/uvcpp_socks5_server.h",
     });
   });
