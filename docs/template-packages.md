@@ -13,6 +13,11 @@ the CLI/MCP surface (P5), and workspace generation (P6) are shipped. `uvp
 template validate` checks a directory without writing, and `uvp template
 import` copies one into the local store under `$UVP_TEMPLATE_HOME` (or
 `~/.uvp/templates`); `search`, `get`, `export`, and `remove` cover the rest.
+`uvp template validate DIR --compat` adds a requirements assessment against the
+running uvp and the discovered libuvcpp: `requires.uvp` and `requires.libuvcpp`
+are checked as SemVer comparator sets, and `requires.features` is assessed with
+the same feature probes `uvp doctor` uses. Each result is `satisfied`, `unmet`, or
+`undetermined`; format validity remains a separate field.
 `uvp template contract --json` prints the machine-readable form of this contract
 (schema id, current uvp version, the 24 accepted features, placeholder spellings,
 limits, route methods, module layouts, and template commands). It is deterministic

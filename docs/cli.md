@@ -930,7 +930,7 @@ uvp template get acme-dashboard@1.2.0
 uvp template registry [set URL|reset]
 uvp template contract [--json]
 uvp template fetch acme-dashboard@1.2.0 [--replace] [--offline] [--index-url URL]
-uvp template validate ./acme-dashboard [--allow-unverified]
+uvp template validate ./acme-dashboard [--allow-unverified] [--compat]
 uvp template import ./acme-dashboard [--replace] [--allow-unverified] [--dry-run]
 uvp template export acme-dashboard@1.2.0 --target ./exported
 uvp template remove acme-dashboard[@1.2.0]

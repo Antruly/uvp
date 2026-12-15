@@ -187,10 +187,16 @@ export const templateValidateCommand: CommandSpec = {
       "allow-unverified",
       "Admit a package whose only problems are licence/provenance, marked unverified.",
     ),
+    booleanFlag(
+      "compat",
+      "Assess requires.uvp, requires.libuvcpp, and requires.features against this host.",
+    ),
   ],
   notes: [
     "Validation checks the package format only. It does not compile the package and it does",
     "not check whether the same id@version is already in the store.",
+    "--compat adds a requirements assessment (satisfied/unmet/undetermined) against the running",
+    "uvp and the discovered libuvcpp; it still does not compile or run the package.",
   ],
   input: (parsed) => {
     const sourceDir = requirePositional(
@@ -200,9 +206,11 @@ export const templateValidateCommand: CommandSpec = {
       "uvp template validate ./acme-dashboard",
     );
     const allowUnverified = asBoolean(parsed, "allow-unverified");
+    const compat = asBoolean(parsed, "compat");
     return {
       source_dir: sourceDir,
       ...(allowUnverified === undefined ? {} : { allow_unverified: allowUnverified }),
+      ...(compat === undefined ? {} : { compat }),
     };
   },
 };

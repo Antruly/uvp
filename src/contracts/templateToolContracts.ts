@@ -332,11 +332,34 @@ export const templateValidateContract = defineTool({
       .boolean()
       .default(false)
       .describe("Admit a package whose only problems are licence/provenance, marked unverified."),
+    compat: z
+      .boolean()
+      .default(false)
+      .describe(
+        "Also assess requires.uvp, requires.libuvcpp, and requires.features against the current " +
+          "uvp and the discovered libuvcpp; does not compile or run the package.",
+      ),
   }),
   outputSchema: z.object({
     ...toolEnvelopeShape,
     ...packageFields,
     source_dir: z.string(),
+    compatibility: z
+      .object({
+        assessed: z.boolean(),
+        verdict: z.enum(["compatible", "incompatible", "undetermined", "not_declared"]),
+        uvp_version: z.string(),
+        libuvcpp_version: z.string().optional(),
+        requirements: z.array(
+          z.object({
+            requirement: z.string(),
+            status: z.enum(["satisfied", "unmet", "undetermined"]),
+            detail: z.string(),
+          }),
+        ),
+        limitations: z.array(z.string()),
+      })
+      .optional(),
   }),
   effects: {
     readsFilesystem: true,
