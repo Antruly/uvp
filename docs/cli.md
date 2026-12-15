@@ -928,6 +928,7 @@ uvp template search [--text TEXT] [--category C] [--framework F] [--tags a,b] \
   [--limit 20] [--offset 0]
 uvp template get acme-dashboard@1.2.0
 uvp template registry [set URL|reset]
+uvp template contract [--json]
 uvp template fetch acme-dashboard@1.2.0 [--replace] [--offline] [--index-url URL]
 uvp template validate ./acme-dashboard [--allow-unverified]
 uvp template import ./acme-dashboard [--replace] [--allow-unverified] [--dry-run]

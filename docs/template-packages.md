@@ -13,6 +13,11 @@ the CLI/MCP surface (P5), and workspace generation (P6) are shipped. `uvp
 template validate` checks a directory without writing, and `uvp template
 import` copies one into the local store under `$UVP_TEMPLATE_HOME` (or
 `~/.uvp/templates`); `search`, `get`, `export`, and `remove` cover the rest.
+`uvp template contract --json` prints the machine-readable form of this contract
+(schema id, current uvp version, the 24 accepted features, placeholder spellings,
+limits, route methods, module layouts, and template commands). It is deterministic
+and performs no filesystem or network access; the official registry compares its
+pinned package vocabulary against this output.
 `uvp init --template-package id@version` renders a stored package into a
 workspace. The store never executes a package: the source tree is copied into
 the generated workspace, and building that workspace remains the evidence that
