@@ -702,8 +702,15 @@ const webAppSetup = (input: TemplateInput): string => {
   app.set_h2c_enabled(true);`
     : "";
 
+  const compression =
+    input.features.includes("zlib") || input.features.includes("brotli")
+      ? `
+  app.set_compression(true);
+  app.set_compress_min_body_size(0);`
+      : "";
+
   return `  uvcpp_web_app app;
-  app.set_port(${String(input.port)});${h2c}${tlsSetup(input)}${evidenceMiddleware(input)}
+  app.set_port(${String(input.port)});${compression}${h2c}${tlsSetup(input)}${evidenceMiddleware(input)}
 `;
 };
 
@@ -3219,6 +3226,27 @@ layer, not a migration system.
 };
 
 /**
+ * The section a workspace with zlib or brotli compression needs.
+ */
+const compressionReadme = (input: TemplateInput): string => {
+  if (!input.features.includes("zlib") && !input.features.includes("brotli")) return "";
+  return `
+## Compression
+
+The generated app enables HTTP response compression when \`zlib\` or \`brotli\` is
+declared:
+
+\`\`\`bash
+curl -H 'Accept-Encoding: gzip' -D - http://127.0.0.1:${String(input.port)}/hello -o /dev/null
+\`\`\`
+
+The response carries \`content-encoding: gzip\` (or \`br\` for brotli) and
+\`vary: accept-encoding\`. A libuvcpp build without the matching encoder is
+refused by \`uvp doctor\`.
+`;
+};
+
+/**
  * The section an HTTP/3 workspace's README needs and the others must not carry.
  *
  * Two things about this service are not visible from the source in the way they
@@ -3364,7 +3392,7 @@ binary's location:
 \`\`\`
 
 ${portNote(template, input)}
-${tlsReadme(input)}${databaseReadme(input)}${redisReadme(input)}${httpClientReadme(input)}${wsClientReadme(input)}${socks5Readme(input)}${httpProxyReadme(input)}${netEchoReadme(input)}${ormCrudReadme(input)}${template === "http3-service" ? http3Readme(input) : ""}${frontendReadme(template, input)}
+${tlsReadme(input)}${databaseReadme(input)}${redisReadme(input)}${httpClientReadme(input)}${wsClientReadme(input)}${socks5Readme(input)}${httpProxyReadme(input)}${netEchoReadme(input)}${ormCrudReadme(input)}${compressionReadme(input)}${template === "http3-service" ? http3Readme(input) : ""}${frontendReadme(template, input)}
 ## Verify
 
 \`\`\`bash
