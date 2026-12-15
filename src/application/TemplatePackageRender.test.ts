@@ -341,3 +341,122 @@ describe("routes", () => {
     expect(rendered.routesLimitation).toBeUndefined();
   });
 });
+
+describe("package module files", () => {
+  const splitPackage = (overrides: Partial<StoredTemplatePackage> = {}) =>
+    source(
+      [
+        textFile(
+          "uvp.json",
+          JSON.stringify({
+            uvp: 1,
+            module_layout: "split",
+            module_files: {
+              health: { source: "src/modules/health.cpp", header: "src/modules/health.h" },
+            },
+          }),
+        ),
+        textFile(
+          "src/main.cpp",
+          '#include "modules/health.h"\nint main() { uvp_install_health(nullptr); }\n',
+        ),
+        textFile("src/modules/health.h", "#pragma once\nvoid uvp_install_health(void *);\n"),
+        textFile(
+          "src/modules/health.cpp",
+          '#include "modules/health.h"\nvoid uvp_install_health(void *) {}\n',
+        ),
+        textFile("src/notes.cpp", "int notes() { return 0; }\n"),
+        textFile("CMakeLists.txt", "add_executable(svc src/main.cpp src/modules/health.cpp)\n"),
+      ],
+      overrides,
+    );
+
+  it("moves a declared module and rewrites its paths in the package", () => {
+    const rendered = renderTemplatePackageWorkspace({
+      source: splitPackage(),
+      name: "svc",
+      port: 8080,
+      moduleFiles: [{ module: "health", source: "src/api/health_route.cpp" }],
+    });
+
+    expect(rendered.moduleLayout).toBe("split");
+    expect(rendered.modules).toEqual(["health"]);
+    expect(rendered.moduleFiles).toEqual({
+      health: { source: "src/api/health_route.cpp", header: "src/api/health_route.h" },
+    });
+    expect(rendered.files.map((file) => file.path)).toContain("src/api/health_route.cpp");
+    expect(rendered.files.map((file) => file.path)).toContain("src/api/health_route.h");
+    expect(rendered.files.map((file) => file.path)).not.toContain("src/modules/health.cpp");
+    expect(textOf(rendered, "src/main.cpp")).toContain('"api/health_route.h"');
+    expect(textOf(rendered, "CMakeLists.txt")).toContain("src/api/health_route.cpp");
+    const manifest = JSON.parse(textOf(rendered, "uvp.json")) as Record<string, unknown>;
+    expect(manifest["module_files"]).toEqual(rendered.moduleFiles);
+  });
+
+  it("keeps the declared map when no override is requested", () => {
+    const rendered = renderTemplatePackageWorkspace({
+      source: splitPackage(),
+      name: "svc",
+      port: 8080,
+    });
+    expect(rendered.moduleLayout).toBe("split");
+    expect(rendered.modules).toEqual(["health"]);
+    expect(rendered.moduleFiles).toEqual({
+      health: { source: "src/modules/health.cpp", header: "src/modules/health.h" },
+    });
+  });
+
+  it("refuses an override for a package with no split map", () => {
+    expect(() =>
+      renderTemplatePackageWorkspace({
+        source: source([textFile("src/main.cpp", "int main() { return 0; }\n")]),
+        name: "svc",
+        port: 8080,
+        moduleFiles: [{ module: "health", source: "src/api/health_route.cpp" }],
+      }),
+    ).toThrow(UvpFailure);
+  });
+
+  it("refuses an override that collides with another package file", () => {
+    expect(() =>
+      renderTemplatePackageWorkspace({
+        source: splitPackage(),
+        name: "svc",
+        port: 8080,
+        moduleFiles: [{ module: "health", source: "src/notes.cpp" }],
+      }),
+    ).toThrow(UvpFailure);
+  });
+
+  it("refuses an unknown module, a duplicate, and a malformed map", () => {
+    expect(() =>
+      renderTemplatePackageWorkspace({
+        source: splitPackage(),
+        name: "svc",
+        port: 8080,
+        moduleFiles: [{ module: "unknown", source: "src/api/route.cpp" }],
+      }),
+    ).toThrow(UvpFailure);
+    expect(() =>
+      renderTemplatePackageWorkspace({
+        source: splitPackage(),
+        name: "svc",
+        port: 8080,
+        moduleFiles: [
+          { module: "health", source: "src/api/a.cpp" },
+          { module: "health", source: "src/api/b.cpp" },
+        ],
+      }),
+    ).toThrow(UvpFailure);
+    expect(() =>
+      renderTemplatePackageWorkspace({
+        source: source([
+          textFile("uvp.json", JSON.stringify({ uvp: 1, module_layout: "split" })),
+          textFile("src/main.cpp", "int main() { return 0; }\n"),
+        ]),
+        name: "svc",
+        port: 8080,
+      }),
+    ).toThrow(UvpFailure);
+  });
+});
