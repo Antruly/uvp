@@ -24,6 +24,8 @@ export const UVP_FEATURES = [
   "grpc",
   /** WebSocket routes on the same listener as HTTP. */
   "websocket",
+  /** The outbound HTTP/1.1 client. */
+  "http-client",
   /** SOAP 1.1/1.2 endpoints. */
   "soap",
   /** The database module. */

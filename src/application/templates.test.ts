@@ -1205,6 +1205,20 @@ describe("split module layout", () => {
     expect(fileAt(files, "CMakeLists.txt")).toContain("src/http/health_api.cpp");
   });
 
+  it("renders the outbound HTTP client module's include, parser, and route", () => {
+    const source =
+      renderTemplate("hello-http", {
+        name: "svc",
+        port: 8080,
+        features: ["http-client"],
+        modules: ["http-fetch"],
+      }).find((file) => file.path === "src/main.cpp")?.content ?? "";
+    expect(source).toContain("#include <web/uvcpp_http_client.h>");
+    expect(source).toContain('app.get("/fetch"');
+    expect(source).toContain("uvcpp_http_client client;");
+    expect(source).toContain("UVP_FETCH_URL");
+  });
+
   it("renders the Redis cache module's include and routes", () => {
     const source =
       renderTemplate("hello-http", {

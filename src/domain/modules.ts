@@ -25,6 +25,7 @@ export const UVP_MODULES = [
   "websocket-echo",
   "static-console",
   "redis-cache",
+  "http-fetch",
 ] as const;
 
 export type UvpModule = (typeof UVP_MODULES)[number];
@@ -169,6 +170,19 @@ export const UVP_MODULE_DEFINITIONS: Readonly<Record<UvpModule, UvpModuleDefinit
     source: {
       defaultPath: "src/modules/redis_cache.cpp",
       install: "uvp_install_redis_cache",
+      phase: "routes",
+    },
+  },
+  "http-fetch": {
+    description:
+      "a GET /fetch route that performs one outbound HTTP/1.1 request (requires --features http-client)",
+    requiresFeatures: ["http-client"],
+    requiresModules: [],
+    routes: ["GET /fetch"],
+    assets: [],
+    source: {
+      defaultPath: "src/modules/http_fetch.cpp",
+      install: "uvp_install_http_fetch",
       phase: "routes",
     },
   },

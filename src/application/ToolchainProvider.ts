@@ -323,6 +323,15 @@ export const FEATURE_REQUIREMENTS: Record<UvpFeature, UvpFeatureRequirement> = {
     configSymbols: ["UVCPP_REDIS_ENABLE"],
     header: "redis/uvcpp_redis.h",
   },
+  "http-client": {
+    // The client is a sub-feature of web: `UVCPP_BUILD_WEB` alone builds the
+    // server, while `UVCPP_WEB_CLIENT` decides whether `uvcpp_http_client`
+    // exists. Both symbols are required because an archive can report web on
+    // and the client sub-feature off.
+    cmakeOptions: ["UVCPP_BUILD_WEB", "UVCPP_WEB_CLIENT"],
+    configSymbols: ["UVCPP_WEB_ENABLE", "UVCPP_WEB_CLIENT_ENABLE"],
+    header: "web/uvcpp_http_client.h",
+  },
 };
 
 /** A feature the installed libuvcpp build does not provide. */

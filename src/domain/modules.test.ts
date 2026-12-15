@@ -93,6 +93,13 @@ describe("feature requirements", () => {
     expect(moduleFeatureProblem(["websocket-echo"], ["websocket"])).toBeUndefined();
   });
 
+  it("refuses the outbound fetch without the http-client feature", () => {
+    const problem = moduleFeatureProblem(["http-fetch"], []);
+    expect(problem).toContain("http-fetch");
+    expect(problem).toContain("http-client feature");
+    expect(moduleFeatureProblem(["http-fetch"], ["http-client"])).toBeUndefined();
+  });
+
   it("refuses the Redis cache without the redis feature, and accepts it with it", () => {
     const problem = moduleFeatureProblem(["redis-cache"], []);
     expect(problem).toContain("redis-cache");

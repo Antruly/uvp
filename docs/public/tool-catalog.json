@@ -35,6 +35,7 @@
                 "http3",
                 "grpc",
                 "websocket",
+                "http-client",
                 "soap",
                 "db",
                 "redis"
@@ -379,6 +380,7 @@
                     "http3",
                     "grpc",
                     "websocket",
+                    "http-client",
                     "soap",
                     "db",
                     "redis"
@@ -515,7 +517,7 @@
             ]
           },
           "features": {
-            "description": "Transport and service modules to build against. Absent means `websocket` for a built-in template, and is refused with `template_package`: the package's `requires.features` are the authority on what its source was written for. Each feature is checked against the installed libuvcpp build, not assumed: a feature the build lacks is reported before compiling. `db` also changes what the generated service keeps, on the one template that keeps anything: `rest-api` is written with libuvcpp's connection pool in place of its in-memory map, and the other templates carry it as a build requirement only. `redis` adds the Redis client; the `redis-cache` module is the only code that reads it.",
+            "description": "Transport and service modules to build against. Absent means `websocket` for a built-in template, and is refused with `template_package`: the package's `requires.features` are the authority on what its source was written for. Each feature is checked against the installed libuvcpp build, not assumed: a feature the build lacks is reported before compiling. `db` also changes what the generated service keeps, on the one template that keeps anything: `rest-api` is written with libuvcpp's connection pool in place of its in-memory map, and the other templates carry it as a build requirement only. `redis` adds the Redis client; the `redis-cache` module is the only code that reads it. `http-client` enables the outbound HTTP/1.1 client; `http-fetch` is the only module that calls it.",
             "type": "array",
             "items": {
               "type": "string",
@@ -525,6 +527,7 @@
                 "http3",
                 "grpc",
                 "websocket",
+                "http-client",
                 "soap",
                 "db",
                 "redis"
@@ -538,7 +541,7 @@
             "maximum": 65535
           },
           "modules": {
-            "description": "Application modules to compose into the generated service. Absent means the template's own default: `websocket-test` composes `health`, `echo-log`, `websocket-echo` and `static-console`, and every other template none; `evidence-log` is opt-in everywhere. `websocket-echo` needs the `websocket` feature, `redis-cache` needs `redis`, and `static-console` composes `websocket-echo` and `echo-log`. A module whose exact route the template already serves is refused, as is any module on `http3-service`.",
+            "description": "Application modules to compose into the generated service. Absent means the template's own default: `websocket-test` composes `health`, `echo-log`, `websocket-echo` and `static-console`, and every other template none; `evidence-log` is opt-in everywhere. `websocket-echo` needs the `websocket` feature, `redis-cache` needs `redis`, `http-fetch` needs `http-client`, and `static-console` composes `websocket-echo` and `echo-log`. A module whose exact route the template already serves is refused, as is any module on `http3-service`.",
             "type": "array",
             "items": {
               "type": "string",
@@ -548,7 +551,8 @@
                 "evidence-log",
                 "websocket-echo",
                 "static-console",
-                "redis-cache"
+                "redis-cache",
+                "http-fetch"
               ]
             }
           },
@@ -574,7 +578,8 @@
                     "evidence-log",
                     "websocket-echo",
                     "static-console",
-                    "redis-cache"
+                    "redis-cache",
+                    "http-fetch"
                   ]
                 },
                 "source": {
@@ -832,7 +837,8 @@
                 "evidence-log",
                 "websocket-echo",
                 "static-console",
-                "redis-cache"
+                "redis-cache",
+                "http-fetch"
               ]
             }
           },
@@ -853,7 +859,8 @@
                 "evidence-log",
                 "websocket-echo",
                 "static-console",
-                "redis-cache"
+                "redis-cache",
+                "http-fetch"
               ]
             },
             "additionalProperties": {
@@ -1039,6 +1046,7 @@
                 "http3",
                 "grpc",
                 "websocket",
+                "http-client",
                 "soap",
                 "db",
                 "redis"
@@ -1299,6 +1307,7 @@
                           "http3",
                           "grpc",
                           "websocket",
+                          "http-client",
                           "soap",
                           "db",
                           "redis"
@@ -1730,6 +1739,7 @@
                     "http3",
                     "grpc",
                     "websocket",
+                    "http-client",
                     "soap",
                     "db",
                     "redis"
@@ -2146,6 +2156,7 @@
                         "http3",
                         "grpc",
                         "websocket",
+                        "http-client",
                         "soap",
                         "db",
                         "redis"
@@ -2556,6 +2567,7 @@
                     "http3",
                     "grpc",
                     "websocket",
+                    "http-client",
                     "soap",
                     "db",
                     "redis"
@@ -2947,6 +2959,7 @@
                     "http3",
                     "grpc",
                     "websocket",
+                    "http-client",
                     "soap",
                     "db",
                     "redis"
