@@ -1,4 +1,5 @@
 import { FEATURE_REQUIREMENTS } from "./ToolchainProvider.js";
+import type { DbScheme } from "./dbDrivers.js";
 import { LIBUVCPP_BASELINE } from "../domain/libuvcpp.js";
 import {
   DEFAULT_EVENT_PAYLOAD_POLICY,
@@ -232,6 +233,11 @@ export interface TemplateInput {
   readonly name: string;
   readonly port: number;
   readonly features: readonly UvpFeature[];
+  /**
+   * The database driver the workspace declares (the `--db-driver` contract).
+   * Absent preserves the pre-existing behavior: the connection string decides.
+   */
+  readonly dbDriver?: DbScheme;
   /**
    * The application modules to compose.
    *
@@ -2280,6 +2286,76 @@ const DATABASE_INCLUDES = [
  * — which is the part worth reading — would be in a log line nobody is looking
  * at yet.
  */
+const dbDriverLibraryEnv = (driver: DbScheme): string => {
+  switch (driver) {
+    case "mysql":
+      return "UVCPP_DB_MYSQL_LIBRARY";
+    case "postgres":
+      return "UVCPP_DB_PGSQL_LIBRARY";
+    case "odbc":
+      return "UVCPP_DB_ODBC_LIBRARY";
+    case "oracle":
+      return "UVCPP_DB_ORACLE_LIBRARY";
+    case "mongodb":
+      return "UVCPP_DB_MONGOC_LIBRARY";
+    default:
+      return "";
+  }
+};
+
+/**
+ * The URL selection block in the generated db template.
+ *
+ * Without an explicit `--db-driver` this is the exact text the template always
+ * emitted: read UVP_DATABASE_URL, default to a SQLite file. With one, the
+ * declared driver is enforced before the pool opens anything — an unset URL on a
+ * declared MySQL workspace must not silently become SQLite, and a URL naming a
+ * different driver is refused with both names in the message.
+ */
+const dbUrlSelectionBlock = (input: TemplateInput): string => {
+  const declared = input.dbDriver;
+  if (declared === undefined) {
+    return `  const char* url_env = std::getenv("UVP_DATABASE_URL");
+  const std::string url = (url_env != nullptr && url_env[0] != '\\0')
+                              ? std::string(url_env)
+                              : std::string("sqlite://./${input.name}.db");`;
+  }
+  const libEnv = dbDriverLibraryEnv(declared);
+  const libBlock =
+    libEnv === ""
+      ? ""
+      : `    const char* lib_env = std::getenv("${libEnv}");
+    std::cout << "database library: "
+              << ((lib_env != nullptr && lib_env[0] != '\\0') ? lib_env : "(system loader)")
+              << "\\n";
+`;
+  return `  const char* url_env = std::getenv("UVP_DATABASE_URL");
+  std::string url = (url_env != nullptr && url_env[0] != '\\0')
+                        ? std::string(url_env)
+                        : std::string("sqlite://./${input.name}.db");
+  {
+    const size_t colon = url.find(':');
+    std::string actual = colon == std::string::npos ? std::string() : url.substr(0, colon);
+    for (char& c : actual) {
+      if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+    }
+    if (actual == "postgresql") actual = "postgres";
+    const char* const declared = "${declared}";
+    if ((url_env == nullptr || url_env[0] == '\\0') && std::string(declared) != "sqlite") {
+      std::cerr << "db_driver mismatch: workspace declares " << declared
+                << ", but UVP_DATABASE_URL is not set (would fall back to sqlite)\\n";
+      return 1;
+    }
+    if (actual != std::string(declared)) {
+      std::cerr << "db_driver mismatch: workspace declares " << declared
+                << ", but UVP_DATABASE_URL selects "
+                << (actual.empty() ? std::string("unknown") : actual) << "\\n";
+      return 1;
+    }
+    std::cout << "database driver: " << declared << "\\n";
+${libBlock}  }`;
+};
+
 const restApiDatabaseMain = (input: TemplateInput): string =>
   `${webPreamble(input, [...DATABASE_INCLUDES, ...moduleIncludes(input), ...frontendAppIncludes(input)])}${moduleNamespaceBlock(input)}
 namespace {
@@ -2305,7 +2381,7 @@ std::string DbError(const char* what, uvcpp_db_status status) {
 // The read statements. No trailing semicolon: libuvcpp passes a statement to the
 // driver as written, and the three dialects do not agree on whether to accept one.
 const char* const kSelectAll = "SELECT id, value FROM items ORDER BY id";
-const char* const kSelectOne = "SELECT id, value FROM items WHERE id = ?";
+const char* const kSelectOne = "SELECT id, value FROM items WHERE id = ${input.dbDriver === "postgres" ? "$1" : "?"}";
 
 }  // namespace
 
@@ -2324,10 +2400,7 @@ ${webAppSetup(input)}${moduleInstallPrefix(input)}
   // default, printed below. The MySQL and PostgreSQL drivers are loaded at run
   // time, so pointing this at one of them needs no rebuild, only the client
   // library on the host.
-  const char* url_env = std::getenv("UVP_DATABASE_URL");
-  const std::string url = (url_env != nullptr && url_env[0] != '\\0')
-                              ? std::string(url_env)
-                              : std::string("sqlite://./${input.name}.db");
+${dbUrlSelectionBlock(input)}
 
   // The pool, not the single client: a handler runs on the event loop thread and
   // may not wait on a connection another request is holding. \`init\` opens the
@@ -2469,7 +2542,7 @@ ${webAppSetup(input)}${moduleInstallPrefix(input)}
              params.add(value);
              uvcpp_web_response* const rp = &resp;
              const int dispatched =
-                 pool.execute(app.loop(), "INSERT INTO items (id, value) VALUES (?, ?)", params,
+                 pool.execute(app.loop(), "INSERT INTO items (id, value) VALUES (${input.dbDriver === "postgres" ? "$1, $2" : "?, ?"})", params,
                               [rp, next](uvcpp_db_status status, int64_t affected) {
                                 if (!uvcpp_db_ok(status)) {
                                   rp->status(500).json_str(DbError("not stored", status));
@@ -3005,6 +3078,7 @@ const manifest = (input: TemplateInput, template: TemplateId): string => {
       binary: input.name,
       port: input.port,
       features: input.features,
+      ...(input.dbDriver === undefined ? {} : { db_driver: input.dbDriver }),
       ...(recordsModules ? { modules } : {}),
       ...(isSplit(input) ? { module_layout: "split" } : {}),
       ...(recordsFiles ? { module_files: moduleFiles } : {}),

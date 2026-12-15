@@ -580,6 +580,18 @@
               ]
             }
           },
+          "db_driver": {
+            "description": "Explicit database driver for the workspace. Recorded in uvp.json as `db_driver` and enforced at run time: the service refuses a UVP_DATABASE_URL that names a different driver, and a non-SQLite driver never falls back to SQLite. Requires the `db` feature. Builds are refused up front if the installed libuvcpp was built without the backend (see `uvp doctor --features db`).",
+            "type": "string",
+            "enum": [
+              "sqlite",
+              "mysql",
+              "postgres",
+              "odbc",
+              "oracle",
+              "mongodb"
+            ]
+          },
           "port": {
             "default": 8080,
             "type": "integer",
