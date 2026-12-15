@@ -8,7 +8,7 @@ import {
   requirePositional,
 } from "../args.js";
 import type { CommandSpec, LocalCommand } from "../commandSpec.js";
-import { EXIT_OK } from "../exitCodes.js";
+import { EXIT_NO, EXIT_OK } from "../exitCodes.js";
 import {
   resolveTemplateRegistryConfigPath,
   resolveTemplateRegistryIndexUrl,
@@ -16,6 +16,7 @@ import {
   writeTemplateRegistryConfig,
 } from "../../application/TemplateRegistry.js";
 import { templateContract } from "../../application/templateContract.js";
+import { packTemplatePackage } from "../../application/templatePack.js";
 
 /**
  * `uvp template ...`.
@@ -268,6 +269,39 @@ export const templateContractCommand: LocalCommand = {
   },
 };
 
+export const templatePackCommand: LocalCommand = {
+  path: ["template", "pack"],
+  summary: "Recompute a package's files[] digests and byte counts.",
+  usage: "uvp template pack DIR [--check] [--json]",
+  positionals: [{ name: "DIR", description: "Package directory to pack." }],
+  flags: [booleanFlag("check", "Report stale files[] and exit 2 without writing.")],
+  notes: [
+    "Reads files/ and rewrites only template.json's files[] entries; metadata is preserved.",
+    "Refuses symlinks, undeclared-path problems, and manifests the validator rejects.",
+    "--check performs the comparison without writing; exit 2 means the manifest is stale.",
+  ],
+  run: async (context) => {
+    const sourceDir = requirePositional(
+      context.parsed,
+      0,
+      "a package directory",
+      "uvp template pack ./acme-dashboard",
+    );
+    const check = asBoolean(context.parsed, "check") === true;
+    let result;
+    try {
+      result = await packTemplatePackage(sourceDir, { check });
+    } catch (error) {
+      flagError(error instanceof Error ? error.message : String(error), {
+        usage: "uvp template pack ./acme-dashboard",
+      });
+    }
+    context.out(JSON.stringify(result, null, 2));
+    if (result.problems.length > 0) return EXIT_NO;
+    return check && result.stale ? EXIT_NO : EXIT_OK;
+  },
+};
+
 export const templateRegistryCommand: LocalCommand = {
   path: ["template", "registry"],
   summary: "Show or change the default template registry index URL.",
@@ -458,6 +492,7 @@ export const templateCommands: readonly CommandSpec[] = [
   templateFetchCommand,
   templateRegistryCommand,
   templateContractCommand,
+  templatePackCommand,
   templateValidateCommand,
   templateImportCommand,
   templateExportCommand,

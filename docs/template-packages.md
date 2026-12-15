@@ -18,6 +18,11 @@ running uvp and the discovered libuvcpp: `requires.uvp` and `requires.libuvcpp`
 are checked as SemVer comparator sets, and `requires.features` is assessed with
 the same feature probes `uvp doctor` uses. Each result is `satisfied`, `unmet`, or
 `undetermined`; format validity remains a separate field.
+`uvp template pack DIR [--check]` recomputes `files[]` path/digest/byte
+entries from `files/` and rewrites only `template.json`; `--check` reports a
+stale manifest without writing. It refuses symlinks and validates the resulting
+manifest with the same reader `validate` uses.
+
 `uvp template contract --json` prints the machine-readable form of this contract
 (schema id, current uvp version, the 24 accepted features, placeholder spellings,
 limits, route methods, module layouts, and template commands). It is deterministic
