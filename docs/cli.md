@@ -194,7 +194,7 @@ refused before a file is written: an unknown or repeated name, `websocket-echo`
 without `--features websocket`, `redis-cache` without `redis`, `http-fetch`
 without `http-client`, `ws-probe` without `ws-client`, `socks5-proxy` without
 `socks5`, `tcp-echo` without `tcp`, `udp-echo` without `udp`, `http-proxy` without
-`http-proxy`, `static-console` without
+`http-proxy`, `orm-crud` without `db` or `orm`, `static-console` without
 the two modules its page drives, and a module whose exact route the template
 already registers (`health` on `rest-api`, for example). `http3-service` composes no modules at all — it is
 written against `uvcpp_http_server`, and the modules are written against
@@ -231,6 +231,7 @@ The default paths are:
 | `tcp-echo`       | `src/modules/tcp_echo.cpp`       | `src/modules/tcp_echo.h`       |
 | `udp-echo`       | `src/modules/udp_echo.cpp`       | `src/modules/udp_echo.h`       |
 | `http-proxy`     | `src/modules/http_proxy.cpp`     | `src/modules/http_proxy.h`     |
+| `orm-crud`       | `src/modules/orm_crud.cpp`       | `src/modules/orm_crud.h`       |
 
 Use `--module-file MODULE=PATH` to override one source. The header is derived by
 replacing the final `.cpp` with `.h`:

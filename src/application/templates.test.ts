@@ -1295,6 +1295,19 @@ describe("composable module rendering", () => {
     expect(source).toContain("UVP_HTTP_PROXY_PORT");
   });
 
+  it("renders the ORM CRUD module's model and routes", () => {
+    const source =
+      renderTemplate("hello-http", {
+        name: "svc",
+        port: 8080,
+        features: ["db", "orm"],
+        modules: ["orm-crud"],
+      }).find((file) => file.path === "src/main.cpp")?.content ?? "";
+    expect(source).toContain("UVCPP_ORM_MODEL(uvp_orm_item");
+    expect(source).toContain('app.post("/orm/items"');
+    expect(source).toContain('app.get("/orm/items/:id"');
+  });
+
   it("renders the SOCKS5 proxy module's include and start call", () => {
     const source =
       renderTemplate("hello-http", {

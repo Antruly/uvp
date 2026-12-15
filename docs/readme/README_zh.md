@@ -208,6 +208,11 @@ JSON 两者完全一致。在别的模板上声明 `db` 和其它特性一样，
 `capi`、`zlib`、`brotli`、`memory-pool`、`wsdl`、`orm`、`db-mysql`、`db-pgsql`、
 `db-odbc`、`db-mongodb` 是构建要求：只记录对应的 libuvcpp 开关和宏，不生成该层代码。
 
+`orm` 可以配合 `orm-crud` 模块：单表 CRUD（`POST /orm/items` 和
+`GET /orm/items/:id`），数据库来自 `UVP_DATABASE_URL`（默认
+`sqlite://uvp_orm.db`）。它需要 libuvcpp 的 ORM 头文件，因此 `uvp doctor`
+只在 1.15.x 及以后放行。
+
 ## 模板仓库
 
 上面七个模板是内置的。更多模板放在官方仓库
