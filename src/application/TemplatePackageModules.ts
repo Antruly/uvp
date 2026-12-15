@@ -66,16 +66,23 @@ const fileAt = (
  */
 export const packageModuleFilesOf = (
   source: StoredTemplatePackageSource,
+  values: { readonly name: string; readonly port: number },
 ): PackageModuleFiles | undefined => {
   const manifest = fileAt(source, MANIFEST_FILE);
   if (manifest === undefined) return undefined;
-  const text = textOf(manifest.bytes);
-  if (text === undefined) {
+  const rawText = textOf(manifest.bytes);
+  if (rawText === undefined) {
     throw packageDefect(
       "The package's uvp.json is not UTF-8 text, so its module map cannot be read.",
       "Replace uvp.json in the package with a JSON text file, then import it again.",
     );
   }
+  // A package's uvp.json is a template file: placeholders are legal in it, so
+  // parse the substituted text rather than the raw bytes (port is unquoted).
+  const text = rawText
+    .replaceAll("{{project.name}}", values.name)
+    .replaceAll("{{project.port}}", String(values.port))
+    .replaceAll("{{features}}", (source.package.requires?.features ?? []).join(","));
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);

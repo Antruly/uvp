@@ -485,7 +485,10 @@ export class WorkspaceService {
           },
         });
       }
-      const packageModules = packageModuleFilesOf(input.templatePackage);
+      const packageModules = packageModuleFilesOf(input.templatePackage, {
+        name: input.name,
+        port: input.port,
+      });
       if (input.moduleLayout !== undefined && !isUvpModuleLayout(input.moduleLayout)) {
         throw new UvpFailure({
           code: "invalid_request",
