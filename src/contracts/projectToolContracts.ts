@@ -112,7 +112,8 @@ export const workspaceCreateContract = defineTool({
             "`ws-client` enables the outbound WebSocket client; `ws-probe` is the only module that calls it. " +
             "`socks5` enables the SOCKS5 server; `socks5-proxy` starts a loopback listener on its own port. " +
             "`tcp` and `udp` enable the raw echo listeners; `tcp-echo` and `udp-echo` start them. " +
-            "`http-proxy` enables the HTTP proxy server; the `http-proxy` module starts it.",
+            "`http-proxy` enables the HTTP proxy server; the `http-proxy` module starts it. " +
+            "`orm` enables the ORM layer; `orm-crud` uses it for a single-table SQLite sample.",
         ),
       port: z.number().int().min(1).max(65535).default(8080),
       modules: z
@@ -124,8 +125,9 @@ export const workspaceCreateContract = defineTool({
             "`static-console`, and every other template none; `evidence-log` is opt-in everywhere. " +
             "`websocket-echo` needs the `websocket` feature, `redis-cache` needs `redis`, `http-fetch` " +
             "needs `http-client`, `ws-probe` needs `ws-client`, `socks5-proxy` needs `socks5`, " +
-            "`tcp-echo` needs `tcp`, `udp-echo` needs `udp`, `http-proxy` needs `http-proxy`, and " +
-            "`static-console` composes `websocket-echo` and `echo-log`. A module whose exact route " +
+            "`tcp-echo` needs `tcp`, `udp-echo` needs `udp`, `http-proxy` needs `http-proxy`, " +
+            "`orm-crud` needs `db` and `orm`, and `static-console` composes `websocket-echo` and " +
+            "`echo-log`. A module whose exact route " +
             "the template already serves is refused, as is any module on `http3-service`.",
         ),
       module_layout: z

@@ -546,6 +546,41 @@ describe("uvp init HTTP proxy module", () => {
   });
 });
 
+describe("uvp init ORM CRUD module", () => {
+  it("writes a split ORM module with a model and CRUD routes", async () => {
+    const root = await temporaryRoot();
+    const result = await run([
+      "init",
+      root,
+      "--name",
+      "svc",
+      "--template",
+      "hello-http",
+      "--features",
+      "db,orm",
+      "--modules",
+      "orm-crud",
+      "--module-layout",
+      "split",
+      "--json",
+    ]);
+    expect(result.code, result.stderr).toBe(0);
+    const output = json(result);
+    expectContractOutput(output);
+    expect(output["module_files"]).toEqual({
+      "orm-crud": {
+        source: "src/modules/orm_crud.cpp",
+        header: "src/modules/orm_crud.h",
+      },
+    });
+    const module = await readFile(path.join(root, "src", "modules", "orm_crud.cpp"), "utf8");
+    expect(module).toContain("#include <orm/uvcpp_orm_model.h>");
+    expect(module).toContain('UVCPP_ORM_MODEL(uvp_orm_item, "uvp_orm_items")');
+    expect(module).toContain('app.post("/orm/items"');
+    expect(module).toContain('app.get("/orm/items/:id"');
+  });
+});
+
 describe("uvp init module layout for a stored package", () => {
   const packageAt = async (root: string): Promise<string> => {
     const dir = path.join(root, "package");

@@ -31,6 +31,7 @@ export const UVP_MODULES = [
   "tcp-echo",
   "udp-echo",
   "http-proxy",
+  "orm-crud",
 ] as const;
 
 export type UvpModule = (typeof UVP_MODULES)[number];
@@ -250,6 +251,18 @@ export const UVP_MODULE_DEFINITIONS: Readonly<Record<UvpModule, UvpModuleDefinit
     source: {
       defaultPath: "src/modules/http_proxy.cpp",
       install: "uvp_install_http_proxy",
+      phase: "routes",
+    },
+  },
+  "orm-crud": {
+    description: "a single-table ORM CRUD API at /orm/items (requires --features db,orm)",
+    requiresFeatures: ["orm", "db"],
+    requiresModules: [],
+    routes: ["POST /orm/items", "GET /orm/items/:id"],
+    assets: [],
+    source: {
+      defaultPath: "src/modules/orm_crud.cpp",
+      install: "uvp_install_orm_crud",
       phase: "routes",
     },
   },

@@ -237,8 +237,13 @@ sender. Both bind `127.0.0.1`.
 absolute-URI forwarding enabled and no authentication.
 
 `capi`, `zlib`, `brotli`, `memory-pool`, `wsdl`, `orm`, `db-mysql`, `db-pgsql`,
-`db-odbc`, and `db-mongodb` are build requirements: each records the libuvcpp
-switch and macro it needs instead of generating code for that library layer.
+`db-mongodb` are build requirements: each records the libuvcpp
+switch and macro it requires instead of generating code for that library layer.
+
+`orm` accepts `orm-crud`, a single-table CRUD module (`POST /orm/items` and
+`GET /orm/items/:id`) backed by `UVP_DATABASE_URL` (default
+`sqlite://uvp_orm.db`). It needs libuvcpp's ORM headers, so `uvp doctor` gates it
+on 1.15.x and later.
 
 ## Template registry
 

@@ -100,6 +100,9 @@ describe("feature requirements", () => {
     expect(moduleFeatureProblem(["udp-echo"], ["udp"])).toBeUndefined();
     expect(moduleFeatureProblem(["http-proxy"], [])).toContain("http-proxy feature");
     expect(moduleFeatureProblem(["http-proxy"], ["http-proxy"])).toBeUndefined();
+    expect(moduleFeatureProblem(["orm-crud"], ["orm"])).toContain("db feature");
+    expect(moduleFeatureProblem(["orm-crud"], ["db"])).toContain("orm feature");
+    expect(moduleFeatureProblem(["orm-crud"], ["db", "orm"])).toBeUndefined();
   });
 
   it("refuses the SOCKS5 proxy without the socks5 feature", () => {

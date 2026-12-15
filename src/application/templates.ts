@@ -774,6 +774,18 @@ const MODULE_INCLUDES: Readonly<Record<UvpModule, readonly string[]>> = {
     "#include <iostream>",
     "#include <thread>",
   ],
+  "orm-crud": [
+    "#include <db/uvcpp_db.h>",
+    "#include <orm/uvcpp_orm_model.h>",
+    "#include <orm/uvcpp_orm_query.h>",
+    "#include <orm/uvcpp_orm_repository.h>",
+    "#include <cstdint>",
+    "#include <cstdlib>",
+    "#include <iostream>",
+    "#include <memory>",
+    "#include <string>",
+    'struct uvp_orm_item {\n  std::int64_t id;\n  std::string name;\n};\nUVCPP_ORM_MODEL(uvp_orm_item, "uvp_orm_items")\nUVCPP_ORM_FIELD(uvp_orm_item, id, "id", UVCPP_ORM_PRIMARY_KEY | UVCPP_ORM_AUTO_INCREMENT)\nUVCPP_ORM_FIELD(uvp_orm_item, name, "name", UVCPP_ORM_NOT_NULL)\nUVCPP_ORM_MODEL_END()\n',
+  ],
 };
 
 /**
@@ -854,6 +866,7 @@ const MODULE_HEADER_EXPORTS: Readonly<Record<UvpModule, readonly string[]>> = {
   "tcp-echo": [],
   "udp-echo": [],
   "http-proxy": [],
+  "orm-crud": [],
 };
 
 /**
@@ -937,6 +950,8 @@ const splitModuleState = (input: TemplateInput, module: UvpModule): string => {
         return UDP_ECHO_DECLARATIONS;
       case "http-proxy":
         return HTTP_PROXY_DECLARATIONS;
+      case "orm-crud":
+        return ORM_CRUD_STATE;
       case "echo-log":
         return ECHO_LOG_DECLARATIONS;
       case "evidence-log":
@@ -977,6 +992,7 @@ const splitModuleExports = (input: TemplateInput, module: UvpModule): string => 
     case "tcp-echo":
     case "udp-echo":
     case "http-proxy":
+    case "orm-crud":
       return "";
   }
 };
@@ -1349,6 +1365,7 @@ const moduleNamespaceBlock = (input: TemplateInput): string => {
     ...(modules.includes("tcp-echo") ? [TCP_ECHO_DECLARATIONS] : []),
     ...(modules.includes("udp-echo") ? [UDP_ECHO_DECLARATIONS] : []),
     ...(modules.includes("http-proxy") ? [HTTP_PROXY_DECLARATIONS] : []),
+    ...(modules.includes("orm-crud") ? [ORM_CRUD_STATE] : []),
     ...(evidence === "" ? [] : [evidence]),
   ].join("");
   return body === "" ? "" : `\nnamespace {\n${body}\n}  // namespace\n`;
@@ -1818,6 +1835,100 @@ const httpProxyRoute = `
   uvp_start_http_proxy();
 `;
 
+const ORM_CRUD_STATE = `
+std::unique_ptr<uvcpp_db_client> g_orm_db;
+bool g_orm_ready = false;
+
+bool EnsureOrmDb() {
+  if (g_orm_db) return g_orm_ready;
+  g_orm_db.reset(new uvcpp_db_client());
+  const char* env = std::getenv("UVP_DATABASE_URL");
+  const std::string url = (env == nullptr || env[0] == '\\0')
+                              ? std::string("sqlite://uvp_orm.db")
+                              : std::string(env);
+  if (g_orm_db->open(url) != uvcpp_db_status::OK) {
+    std::cerr << "orm-crud: open failed: " << g_orm_db->last_error() << "\\n";
+    g_orm_ready = false;
+    return false;
+  }
+  if (g_orm_db->execute(
+          "CREATE TABLE IF NOT EXISTS uvp_orm_items ("
+          "id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)",
+          nullptr) != uvcpp_db_status::OK) {
+    std::cerr << "orm-crud: create table failed: " << g_orm_db->last_error() << "\\n";
+    g_orm_ready = false;
+    return false;
+  }
+  g_orm_ready = true;
+  return true;
+}
+`;
+
+const ormCrudRoute = `
+  app.post("/orm/items", [](uvcpp_web_request& req, uvcpp_web_response& resp, uvcpp_web_next) {
+    if (!EnsureOrmDb()) {
+      resp.status(503).json_str(R"({"error":"orm database not ready"})");
+      resp.end();
+      return;
+    }
+    const std::string name = req.body_str();
+    if (name.empty()) {
+      resp.status(400).json_str(R"({"error":"empty name"})");
+      resp.end();
+      return;
+    }
+    uvp_orm_item row;
+    row.id = 0;
+    row.name = name;
+    uvcpp_db_value new_id;
+    std::string error;
+    uvcpp_db_status db_status = uvcpp_db_status::OK;
+    const uvcpp_orm_status status =
+        uvcpp::insert(*g_orm_db, row, &new_id, &error, &db_status);
+    if (status != uvcpp_orm_status::OK || new_id.is_null()) {
+      resp.status(500).json_str(std::string(R"({"error":")") + error + R"("})");
+      resp.end();
+      return;
+    }
+    resp.status(201).json_str(std::string(R"({"id":)") + std::to_string(new_id.to_int64()) + "}");
+    resp.end();
+  });
+
+  app.get("/orm/items/:id", [](uvcpp_web_request& req, uvcpp_web_response& resp, uvcpp_web_next) {
+    if (!EnsureOrmDb()) {
+      resp.status(503).json_str(R"({"error":"orm database not ready"})");
+      resp.end();
+      return;
+    }
+    const std::string* id = req.param("id");
+    if (id == nullptr) {
+      resp.status(400).json_str(R"({"error":"missing id"})");
+      resp.end();
+      return;
+    }
+    const std::int64_t raw_id = static_cast<std::int64_t>(std::strtoll(id->c_str(), nullptr, 10));
+    uvcpp_db_value pk(raw_id);
+    uvp_orm_item row;
+    std::string error;
+    uvcpp_db_status db_status = uvcpp_db_status::OK;
+    const uvcpp_orm_status status =
+        uvcpp::find_by_pk(*g_orm_db, pk, &row, &error, &db_status);
+    if (status == uvcpp_orm_status::NOT_FOUND) {
+      resp.status(404).json_str(R"({"error":"not found"})");
+      resp.end();
+      return;
+    }
+    if (status != uvcpp_orm_status::OK) {
+      resp.status(500).json_str(std::string(R"({"error":")") + error + R"("})");
+      resp.end();
+      return;
+    }
+    resp.status(200).json_str(std::string(R"({"id":)") + std::to_string(row.id) +
+                              R"(,"name":")" + row.name + R"("})");
+    resp.end();
+  });
+`;
+
 const staticConsoleRoute = `
   // Run from the project root: a relative document root is resolved there.
   app.serve_static("/", "./public");
@@ -2008,6 +2119,7 @@ const MODULE_ROUTES: Readonly<Record<UvpModule, (input: TemplateInput) => string
   "tcp-echo": () => tcpEchoRoute,
   "udp-echo": () => udpEchoRoute,
   "http-proxy": () => httpProxyRoute,
+  "orm-crud": () => ormCrudRoute,
 };
 
 /** The route registrations a selection adds to a template, in canonical order. */
@@ -3088,6 +3200,25 @@ authenticator; an open forward proxy is an open relay.
 };
 
 /**
+ * The section a workspace with the ORM CRUD module needs.
+ */
+const ormCrudReadme = (input: TemplateInput): string => {
+  if (!input.features.includes("orm")) return "";
+  return `
+## ORM CRUD
+
+The \`orm-crud\` module creates \`uvp_orm_items\` and exposes:
+
+- \`POST /orm/items\` with the item name as the request body
+- \`GET /orm/items/:id\`
+
+The sample uses SQLite through \`UVP_DATABASE_URL\` (default
+\`sqlite://uvp_orm.db\`). It is a single-table reference for libuvcpp's ORM
+layer, not a migration system.
+`;
+};
+
+/**
  * The section an HTTP/3 workspace's README needs and the others must not carry.
  *
  * Two things about this service are not visible from the source in the way they
@@ -3233,7 +3364,7 @@ binary's location:
 \`\`\`
 
 ${portNote(template, input)}
-${tlsReadme(input)}${databaseReadme(input)}${redisReadme(input)}${httpClientReadme(input)}${wsClientReadme(input)}${socks5Readme(input)}${httpProxyReadme(input)}${netEchoReadme(input)}${template === "http3-service" ? http3Readme(input) : ""}${frontendReadme(template, input)}
+${tlsReadme(input)}${databaseReadme(input)}${redisReadme(input)}${httpClientReadme(input)}${wsClientReadme(input)}${socks5Readme(input)}${httpProxyReadme(input)}${netEchoReadme(input)}${ormCrudReadme(input)}${template === "http3-service" ? http3Readme(input) : ""}${frontendReadme(template, input)}
 ## Verify
 
 \`\`\`bash
