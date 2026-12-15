@@ -60,6 +60,7 @@ import { tailWithin } from "./evidenceHelpers.js";
 import type { ProcessSupervisor } from "./ProcessSupervisor.js";
 import { performRequest } from "./httpClient.js";
 import { manifestOf, manifestProblemFailure, readWorkspaceManifest } from "./workspaceManifest.js";
+import { resolveDbDriver } from "./dbDrivers.js";
 import { workspaceIdOf } from "./workspaceIdentity.js";
 
 export interface CreatedFile {
@@ -959,6 +960,29 @@ export class WorkspaceService {
     // manifest's `binary` and `name` are names and still resolve under the build
     // directory.
     const binaryPath = resolve(buildDir, binaryName);
+
+    // A database workspace needs its client library at run time: libuvcpp's
+    // release builds load MySQL/PostgreSQL/ODBC/Oracle drivers with dlopen, and
+    // do not bundle them. Check before spawning so a missing driver is reported
+    // as an actionable preflight failure instead of a half-started service.
+    if (manifest?.features.includes("db") === true) {
+      const dbUrl = input.env["UVP_DATABASE_URL"] ?? process.env.UVP_DATABASE_URL;
+      const driver = resolveDbDriver(dbUrl, { ...process.env, ...input.env });
+      if (!driver.ok) {
+        throw new UvpFailure({
+          code: "db_driver_missing",
+          message:
+            `${driver.message ?? "The database driver library is missing."} ` +
+            `The workspace uses ${dbUrl ?? "(default SQLite)"}, and it was not started.`,
+          remediation: {
+            action:
+              driver.action ??
+              "Install the database client library or point the matching UVCPP_DB_*_LIBRARY variable at it, then run again.",
+          },
+          details: { scheme: driver.scheme, env_var: driver.envVar ?? null },
+        });
+      }
+    }
 
     // Nothing is started for a call that was already cancelled. The same rule the
     // provider port states for a build, and for the same reason: a run that

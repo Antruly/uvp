@@ -218,6 +218,16 @@ SQLite file in the working directory as the default — in place of its in-memor
 map. The routes, status codes and JSON are the same either way. Declaring `db` on
 any other template is a build requirement, as every feature is, and no more.
 
+libuvcpp loads MySQL, PostgreSQL, ODBC, Oracle and MongoDB client libraries at
+run time and does not bundle them. Before starting a `db` workspace, `uvp run`
+checks the connection string: `SQLite` needs nothing extra, while a non-SQLite
+URL uses `UVCPP_DB_MYSQL_LIBRARY`, `UVCPP_DB_PGSQL_LIBRARY`,
+`UVCPP_DB_ODBC_LIBRARY`, `UVCPP_DB_ORACLE_LIBRARY`, or `UVCPP_DB_MONGOC_LIBRARY` /
+`UVCPP_DB_BSON_LIBRARY` when set, or probes the host loader paths. When the
+library is absent the run stops with `db_driver_missing` and an actionable
+install or environment-variable message rather than failing later inside the
+service.
+
 `redis` adds a real Redis client. The `redis-cache` module installs
 `GET /cache/:key` and `POST /cache/:key`; `UVP_REDIS_URL` selects the server and
 the routes return `503` until the asynchronous connection succeeds, rather than
