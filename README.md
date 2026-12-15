@@ -170,7 +170,7 @@ That last rule is the one that shapes everything else. A tool that says
 | Task                                                                                                     | Tools                                                                                                                                                                                                      |
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Check the toolchain and which libuvcpp modules are present                                               | `uvp_doctor`                                                                                                                                                                                               |
-| Scaffold a buildable project (7 templates)                                                               | `uvp_workspace_create`                                                                                                                                                                                     |
+| Scaffold a buildable project (8 templates)                                                               | `uvp_workspace_create`                                                                                                                                                                                     |
 | Search, fetch, validate, import, export, and remove template packages, and generate a workspace from one | `uvp_template_search`, `uvp_template_get`, `uvp_template_fetch`, `uvp_template_validate`, `uvp_template_import`, `uvp_template_export`, `uvp_template_remove`; `uvp_workspace_create` (`template_package`) |
 | Configure and build with CMake                                                                           | `uvp_build`                                                                                                                                                                                                |
 | Install and build a generated Node frontend app                                                          | `uvp_frontend_build`                                                                                                                                                                                       |
@@ -186,7 +186,11 @@ That last rule is the one that shapes everything else. A tool that says
 | Compare two verification reports and see what moved                                                      | `uvp_bundle_diff`                                                                                                                                                                                          |
 
 Templates: `hello-http`, `rest-api`, `websocket-echo`, `websocket-test`,
-`soap-service`, `static-files`, `http3-service`.
+`soap-service`, `static-files`, `http3-service`, `capi-service`.
+
+`capi-service` is a C++ project that calls libuvcpp's C ABI (`<capi/uvcpp_c.h>`
+and `uvcpp_c_*`) rather than `uvcpp_web_app`; it needs `--features capi` and
+serves one route, `GET /hello`.
 
 Features: `tls`, `http2`, `http3`, `grpc`, `websocket`, `http-client`, `ws-client`, `socks5`, `tcp`, `udp`, `http-proxy`, `soap`, `db`, `redis`, `capi`, `zlib`, `brotli`, `memory-pool`, `wsdl`, `orm`, `db-mysql`, `db-pgsql`, `db-odbc`, `db-mongodb`. Each maps
 to real libuvcpp CMake switches and configuration macros; the mapping is
@@ -267,7 +271,7 @@ on 1.15.x and later.
 
 ## Template registry
 
-The seven templates above are built in. More templates live in the official
+The eight templates above are built in. More templates live in the official
 registry, [Antruly/uvp-templates](https://github.com/Antruly/uvp-templates), as
 immutable `uvp.template/1` packages: a manifest, a licence, provenance, and a
 source tree whose files are each declared with a SHA-256 digest. uvp owns the

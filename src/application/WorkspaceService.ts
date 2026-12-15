@@ -681,6 +681,20 @@ export class WorkspaceService {
         details: { template: template, modules: [...modules] },
       });
     }
+    if (template === "capi-service" && modules.length > 0) {
+      throw new UvpFailure({
+        code: "invalid_request",
+        message:
+          `The capi-service template cannot compose application modules (${modules.join(", ")}): ` +
+          "it is written against libuvcpp's C ABI, and the modules are written against " +
+          "uvcpp_web_app.",
+        remediation: {
+          action:
+            "Choose a web-app template for module composition, or generate capi-service without --modules.",
+        },
+        details: { template: template, modules: [...modules] },
+      });
+    }
     const moduleFeatureRefusal = moduleFeatureProblem(modules, features);
     if (moduleFeatureRefusal !== undefined) {
       throw new UvpFailure({
@@ -854,6 +868,22 @@ export class WorkspaceService {
         remediation: {
           action:
             "Choose a web-app template for a frontend, or generate http3-service without --frontend/--frontends.",
+        },
+        details: {
+          template: template,
+          frontends: frontendSelectionNames(selection),
+        },
+      });
+    }
+    if (template === "capi-service" && (selection.pages.length > 0 || selection.app)) {
+      throw new UvpFailure({
+        code: "invalid_request",
+        message: `The capi-service template cannot serve a frontend (${frontendSelectionNames(
+          selection,
+        ).join(", ")}): it is a C ABI sample with no static document root.`,
+        remediation: {
+          action:
+            "Choose a web-app template for a frontend, or generate capi-service without --frontend/--frontends.",
         },
         details: {
           template: template,

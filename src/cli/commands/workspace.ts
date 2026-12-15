@@ -47,8 +47,8 @@ export const initCommand: CommandSpec = {
       type: "string",
       value: "TEMPLATE",
       description:
-        "hello-http, rest-api, websocket-echo, websocket-test, soap-service, static-files, or " +
-        "http3-service.",
+        "hello-http, rest-api, websocket-echo, websocket-test, soap-service, static-files, " +
+        "http3-service, or capi-service.",
     },
     {
       name: "template-package",
@@ -128,6 +128,8 @@ export const initCommand: CommandSpec = {
     "one readable compile error rather than a cascade of failures inside libuvcpp's headers.",
     "http3-service needs --features tls,http3, and holds them: HTTP/3 runs on QUIC, which has no",
     "cleartext mode, so a request for it without a certificate is refused rather than downgraded.",
+    "capi-service is a C++ project that calls libuvcpp's C ABI (uvcpp_c_*); it needs --features capi",
+    "and serves one C-ABI route, GET /hello.",
     "db is the one feature that changes what a template keeps: rest-api is written with libuvcpp's",
     "connection pool in place of its in-memory map, reading UVP_DATABASE_URL and defaulting to a",
     "SQLite file in the working directory. The other templates have no store to back, so there it",

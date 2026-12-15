@@ -77,6 +77,7 @@ export const workspaceCreateContract = defineTool({
           "soap-service",
           "static-files",
           "http3-service",
+          "capi-service",
         ])
         .optional()
         .describe(
@@ -113,7 +114,8 @@ export const workspaceCreateContract = defineTool({
             "`socks5` enables the SOCKS5 server; `socks5-proxy` starts a loopback listener on its own port. " +
             "`tcp` and `udp` enable the raw echo listeners; `tcp-echo` and `udp-echo` start them. " +
             "`http-proxy` enables the HTTP proxy server; the `http-proxy` module starts it. " +
-            "`orm` enables the ORM layer; `orm-crud` uses it for a single-table SQLite sample.",
+            "`orm` enables the ORM layer; `orm-crud` uses it for a single-table SQLite sample. " +
+            "`capi` enables the C ABI that the `capi-service` template calls from C++.",
         ),
       port: z.number().int().min(1).max(65535).default(8080),
       modules: z

@@ -394,7 +394,7 @@ tarball.
 | `cli-boundary`     | The CLI driven as a subprocess, including `uvp setup`'s write path                                             |
 | `process-boundary` | Process supervision: start, readiness, stop, orphans                                                           |
 | `mcp-boundary`     | The MCP server over real stdio                                                                                 |
-| `toolchain`        | Real CMake and real libuvcpp: seven templates, a database-backed one, a failing build, both provider contracts |
+| `toolchain`        | Real CMake and real libuvcpp: eight templates, a database-backed one, a failing build, both provider contracts |
 | `acceptance`       | The whole closure through `uvp verify`, and the assertion vocabulary                                           |
 | `process-global`   | What a call leaves in the process it ran in, and whose session it is                                           |
 
@@ -412,7 +412,7 @@ not a red one they learn to ignore.
 When libuvcpp _is_ present, the test:
 
 1. runs `uvp doctor` and asserts the reported version is at or above the floor,
-2. generates each of the seven templates,
+2. generates each of the eight templates,
 3. configures and compiles each one,
 4. starts each one **on its own port** and waits for readiness,
 5. drives a real request and asserts on the response,
@@ -504,7 +504,7 @@ cannot be read. `npm run verify:reporters` is what keeps the two in step.
 ### A build that fails
 
 `tests/toolchain/buildFailure.test.ts` is the other half of the same claim. A
-green run of seven templates says the templates work; this says a workspace that
+green run of eight templates says the templates work; this says a workspace that
 does **not** build is reported as one. Both halves serve the same caller, because
 "your workspace is broken", "the library is missing", and "this tool could not
 tell" are three different next steps.

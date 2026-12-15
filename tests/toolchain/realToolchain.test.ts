@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { afterAll, describe, expect, it } from "vitest";
 
@@ -87,6 +88,7 @@ const PORT_BY_TEMPLATE: Record<TemplateId, number> = {
   "soap-service": 8093,
   "static-files": 8094,
   "http3-service": 8095,
+  "capi-service": 8098,
 };
 
 /**
@@ -101,7 +103,22 @@ const PORT_BY_TEMPLATE: Record<TemplateId, number> = {
  */
 const FEATURES_BY_TEMPLATE: Partial<Record<TemplateId, readonly string[]>> = {
   "http3-service": ["tls", "http3"],
+  "capi-service": ["capi"],
 };
+
+/** Whether this install has the C ABI headers and was built with CAPI. */
+const hasCapi = ((): boolean => {
+  if (realLibuvcpp === undefined) return false;
+  const config = join(realLibuvcpp.prefix, "include", "uvcpp", "uvcpp_config.h");
+  return (
+    existsSync(join(realLibuvcpp.prefix, "include", "capi", "uvcpp_c.h")) &&
+    existsSync(config) &&
+    /#\s*define\s+UVCPP_CAPI_ENABLE\s+1\b/.test(readFileSync(config, "utf8"))
+  );
+})();
+
+const coveredTemplates = (): readonly TemplateId[] =>
+  TEMPLATE_IDS.filter((template) => template !== "capi-service" || hasCapi);
 
 /** What the service actually said, per template, so the table can be checked. */
 const observed: { readonly template: TemplateId; readonly said: string }[] = [];
@@ -238,6 +255,26 @@ const http3Service = async (): Promise<void> => {
 afterAll(() => {
   cleanup();
 });
+
+const capiService = async (): Promise<void> => {
+  const workspace = await builtTemplate("capi-service");
+  const service = await startService(workspace);
+  try {
+    const outcome = await runCli([
+      "http",
+      `http://127.0.0.1:${String(workspace.port)}/hello`,
+      "--json",
+    ]);
+    expect(outcome.exit).toBe(EXIT_OK);
+    const result = resultOrThrow(outcome);
+    expect(result["status"]).toBe(200);
+    const said = bodyText(result);
+    expect(said).toBe('{"message":"Hello, AI"}');
+    observed.push({ template: "capi-service", said });
+  } finally {
+    await service.stop();
+  }
+};
 
 /**
  * The discovered install, as a value.
@@ -539,7 +576,7 @@ const coveredEveryTemplate = (): void => {
   // table if they are the six templates — a lane that quietly stopped
   // exercising one, or that a new template never reached, would otherwise
   // report the same green.
-  expect(observed.map((row) => row.template)).toEqual([...TEMPLATE_IDS]);
+  expect(observed.map((row) => row.template)).toEqual([...coveredTemplates()]);
   expect(Object.keys(PORT_BY_TEMPLATE).sort()).toEqual([...TEMPLATE_IDS].sort());
   expect(observed.every((row) => row.said !== "")).toBe(true);
 };
@@ -749,6 +786,8 @@ describe.skipIf(realLibuvcpp === undefined)(
     });
 
     it("http3-service: opens both legs on :8095 and answers on the route table", http3Service);
+
+    it.skipIf(!hasCapi)("capi-service: answers GET /hello through the C ABI on :8098", capiService);
 
     it("covered every template, so a green run is the whole table", coveredEveryTemplate);
   },
