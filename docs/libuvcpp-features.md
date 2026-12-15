@@ -116,12 +116,18 @@ agent cannot fix.
 ### gRPC has no switch
 
 There is no `UVCPP_ENABLE_GRPC` option and no `UVCPP_GRPC_ENABLE` symbol in
-libuvcpp 1.7.0. Searching the CMake surface for either returns nothing.
+libuvcpp 1.7.0 through 1.15.1. Searching the CMake surface for either returns
+nothing.
 
 gRPC headers install whenever they are present in the source tree. There is no
 build-time decision to read, so `cmakeOptions` and `configSymbols` are both empty
 and the only evidence available is header existence. See
 [Undetermined is a real answer](#undetermined-is-a-real-answer) below.
+
+Decision (#346): `uvp` treats `grpc` strictly as a header prerequisite. It
+generates no gRPC service or client and advertises none; `doctor` reports the
+header check and nothing more. A gRPC template requires libuvcpp to expose a
+real public server surface and build switch first.
 
 Do not add `UVCPP_ENABLE_GRPC` to a build in an attempt to satisfy this. CMake
 warns about the unused variable and the request is silently ignored.
