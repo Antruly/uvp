@@ -42,7 +42,17 @@
                 "udp",
                 "soap",
                 "db",
-                "redis"
+                "redis",
+                "capi",
+                "zlib",
+                "brotli",
+                "memory-pool",
+                "wsdl",
+                "orm",
+                "db-mysql",
+                "db-pgsql",
+                "db-odbc",
+                "db-mongodb"
               ]
             }
           }
@@ -391,7 +401,17 @@
                     "udp",
                     "soap",
                     "db",
-                    "redis"
+                    "redis",
+                    "capi",
+                    "zlib",
+                    "brotli",
+                    "memory-pool",
+                    "wsdl",
+                    "orm",
+                    "db-mysql",
+                    "db-pgsql",
+                    "db-odbc",
+                    "db-mongodb"
                   ]
                 },
                 "status": {
@@ -542,7 +562,17 @@
                 "udp",
                 "soap",
                 "db",
-                "redis"
+                "redis",
+                "capi",
+                "zlib",
+                "brotli",
+                "memory-pool",
+                "wsdl",
+                "orm",
+                "db-mysql",
+                "db-pgsql",
+                "db-odbc",
+                "db-mongodb"
               ]
             }
           },
@@ -1081,7 +1111,17 @@
                 "udp",
                 "soap",
                 "db",
-                "redis"
+                "redis",
+                "capi",
+                "zlib",
+                "brotli",
+                "memory-pool",
+                "wsdl",
+                "orm",
+                "db-mysql",
+                "db-pgsql",
+                "db-odbc",
+                "db-mongodb"
               ]
             }
           },
@@ -1346,7 +1386,17 @@
                           "udp",
                           "soap",
                           "db",
-                          "redis"
+                          "redis",
+                          "capi",
+                          "zlib",
+                          "brotli",
+                          "memory-pool",
+                          "wsdl",
+                          "orm",
+                          "db-mysql",
+                          "db-pgsql",
+                          "db-odbc",
+                          "db-mongodb"
                         ]
                       }
                     }
@@ -1782,7 +1832,17 @@
                     "udp",
                     "soap",
                     "db",
-                    "redis"
+                    "redis",
+                    "capi",
+                    "zlib",
+                    "brotli",
+                    "memory-pool",
+                    "wsdl",
+                    "orm",
+                    "db-mysql",
+                    "db-pgsql",
+                    "db-odbc",
+                    "db-mongodb"
                   ]
                 }
               }
@@ -2203,7 +2263,17 @@
                         "udp",
                         "soap",
                         "db",
-                        "redis"
+                        "redis",
+                        "capi",
+                        "zlib",
+                        "brotli",
+                        "memory-pool",
+                        "wsdl",
+                        "orm",
+                        "db-mysql",
+                        "db-pgsql",
+                        "db-odbc",
+                        "db-mongodb"
                       ]
                     }
                   }
@@ -2618,7 +2688,17 @@
                     "udp",
                     "soap",
                     "db",
-                    "redis"
+                    "redis",
+                    "capi",
+                    "zlib",
+                    "brotli",
+                    "memory-pool",
+                    "wsdl",
+                    "orm",
+                    "db-mysql",
+                    "db-pgsql",
+                    "db-odbc",
+                    "db-mongodb"
                   ]
                 }
               }
@@ -3014,7 +3094,17 @@
                     "udp",
                     "soap",
                     "db",
-                    "redis"
+                    "redis",
+                    "capi",
+                    "zlib",
+                    "brotli",
+                    "memory-pool",
+                    "wsdl",
+                    "orm",
+                    "db-mysql",
+                    "db-pgsql",
+                    "db-odbc",
+                    "db-mongodb"
                   ]
                 }
               }

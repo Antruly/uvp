@@ -493,13 +493,21 @@ describe("requesting a feature a web-app template has no code for", () => {
     // wrong fact.
     const withGuard = UVP_FEATURES.filter(
       (feature) =>
-        feature !== "grpc" && feature !== "socks5" && feature !== "tcp" && feature !== "udp",
+        feature !== "grpc" &&
+        feature !== "socks5" &&
+        feature !== "tcp" &&
+        feature !== "udp" &&
+        feature !== "orm",
     );
     const withoutGuard = UVP_FEATURES.filter(
       (feature) =>
-        feature === "grpc" || feature === "socks5" || feature === "tcp" || feature === "udp",
+        feature === "grpc" ||
+        feature === "socks5" ||
+        feature === "tcp" ||
+        feature === "udp" ||
+        feature === "orm",
     );
-    expect(withoutGuard).toEqual(["grpc", "socks5", "tcp", "udp"]);
+    expect(withoutGuard).toEqual(["grpc", "socks5", "tcp", "udp", "orm"]);
 
     for (const feature of withGuard) {
       const source = render("hello-http", [feature]);

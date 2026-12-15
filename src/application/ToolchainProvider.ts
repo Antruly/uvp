@@ -357,6 +357,59 @@ export const FEATURE_REQUIREMENTS: Record<UvpFeature, UvpFeatureRequirement> = {
     configSymbols: [],
     header: "net/uvcpp_udp_server.h",
   },
+  capi: {
+    cmakeOptions: ["UVCPP_BUILD_NET", "UVCPP_BUILD_WEB", "UVCPP_ENABLE_CAPI"],
+    configSymbols: ["UVCPP_NET_ENABLE", "UVCPP_WEB_ENABLE", "UVCPP_CAPI_ENABLE"],
+    header: "capi/uvcpp_c.h",
+  },
+  zlib: {
+    cmakeOptions: ["UVCPP_BUILD_WEB", "UVCPP_ENABLE_ZLIB"],
+    configSymbols: ["UVCPP_WEB_ENABLE", "UVCPP_ZLIB_ENABLE"],
+    header: "web/uvcpp_http_compress.h",
+  },
+  brotli: {
+    cmakeOptions: ["UVCPP_BUILD_WEB", "UVCPP_ENABLE_BROTLI"],
+    configSymbols: ["UVCPP_WEB_ENABLE", "UVCPP_BROTLI_ENABLE"],
+    header: "web/uvcpp_http_compress.h",
+  },
+  "memory-pool": {
+    cmakeOptions: ["UVCPP_BUILD_EXPAND"],
+    configSymbols: ["UVCPP_ENABLE_MEMORY_POOL"],
+    header: "uvcpp/uvcpp_alloc.h",
+  },
+  wsdl: {
+    cmakeOptions: ["UVCPP_BUILD_WEB", "UVCPP_BUILD_WEBAPP", "UVCPP_ENABLE_WSDL"],
+    configSymbols: ["UVCPP_WEB_ENABLE", "UVCPP_WEBAPP_ENABLE", "UVCPP_WSDL_ENABLE"],
+    header: "wsdl/uvcpp_soap_service.h",
+  },
+  orm: {
+    // The ORM headers are not present in every libuvcpp build (1.9.1 has a
+    // config file without ORM_ENABLE and no orm/ headers). The header is the
+    // evidence; DB must also be on for the ORM code to compile.
+    cmakeOptions: ["UVCPP_ENABLE_DB", "UVCPP_BUILD_ORM"],
+    configSymbols: [],
+    header: "orm/uvcpp_orm_model.h",
+  },
+  "db-mysql": {
+    cmakeOptions: ["UVCPP_ENABLE_DB", "UVCPP_ENABLE_DB_MYSQL"],
+    configSymbols: ["UVCPP_DB_ENABLE", "UVCPP_DB_MYSQL_ENABLE"],
+    header: "db/uvcpp_db.h",
+  },
+  "db-pgsql": {
+    cmakeOptions: ["UVCPP_ENABLE_DB", "UVCPP_ENABLE_DB_PGSQL"],
+    configSymbols: ["UVCPP_DB_ENABLE", "UVCPP_DB_PGSQL_ENABLE"],
+    header: "db/uvcpp_db.h",
+  },
+  "db-odbc": {
+    cmakeOptions: ["UVCPP_ENABLE_DB", "UVCPP_ENABLE_DB_ODBC"],
+    configSymbols: ["UVCPP_DB_ENABLE", "UVCPP_DB_ODBC_ENABLE"],
+    header: "db/uvcpp_db.h",
+  },
+  "db-mongodb": {
+    cmakeOptions: ["UVCPP_ENABLE_DB", "UVCPP_ENABLE_DB_MONGODB"],
+    configSymbols: ["UVCPP_DB_ENABLE", "UVCPP_DB_MONGODB_ENABLE"],
+    header: "db/uvcpp_mongo.h",
+  },
 };
 
 /** A feature the installed libuvcpp build does not provide. */

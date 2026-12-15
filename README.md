@@ -188,7 +188,7 @@ That last rule is the one that shapes everything else. A tool that says
 Templates: `hello-http`, `rest-api`, `websocket-echo`, `websocket-test`,
 `soap-service`, `static-files`, `http3-service`.
 
-Features: `tls`, `http2`, `http3`, `grpc`, `websocket`, `http-client`, `ws-client`, `socks5`, `tcp`, `udp`, `soap`, `db`, `redis`. Each maps
+Features: `tls`, `http2`, `http3`, `grpc`, `websocket`, `http-client`, `ws-client`, `socks5`, `tcp`, `udp`, `soap`, `db`, `redis`, `capi`, `zlib`, `brotli`, `memory-pool`, `wsdl`, `orm`, `db-mysql`, `db-pgsql`, `db-odbc`, `db-mongodb`. Each maps
 to real libuvcpp CMake switches and configuration macros; the mapping is
 documented, including the one feature libuvcpp has no switch for.
 
@@ -221,6 +221,10 @@ reply. A silent peer is a `504` after the bounded wait.
 loopback-only listener on `UVP_SOCKS5_PORT` (default `1080`) with CONNECT
 enabled and BIND/UDP disabled; it has no authentication and must not be exposed
 to a network.
+
+`capi`, `zlib`, `brotli`, `memory-pool`, `wsdl`, `orm`, `db-mysql`, `db-pgsql`,
+`db-odbc`, and `db-mongodb` are build requirements: each records the libuvcpp
+switch and macro it needs instead of generating code for that library layer.
 
 `tcp` and `udp` enable the raw echo listeners. `tcp-echo` listens on
 `UVP_TCP_ECHO_PORT` (default `7000`) and writes each read back; `udp-echo`
