@@ -15,6 +15,7 @@ import {
   resetTemplateRegistryConfig,
   writeTemplateRegistryConfig,
 } from "../../application/TemplateRegistry.js";
+import { templateContract } from "../../application/templateContract.js";
 
 /**
  * `uvp template ...`.
@@ -244,6 +245,21 @@ export const templateImportCommand: CommandSpec = {
   },
 };
 
+export const templateContractCommand: LocalCommand = {
+  path: ["template", "contract"],
+  summary: "Print the machine-readable uvp.template/1 contract.",
+  usage: "uvp template contract [--json]",
+  notes: [
+    "The document is deterministic: the schema id, current uvp version, accepted features,",
+    "placeholder spellings, limits, route methods, module layouts, and template commands.",
+    "Registry CI compares its pinned package vocabulary against this output.",
+  ],
+  run: async (context) => {
+    context.out(JSON.stringify(templateContract(), null, 2));
+    return EXIT_OK;
+  },
+};
+
 export const templateRegistryCommand: LocalCommand = {
   path: ["template", "registry"],
   summary: "Show or change the default template registry index URL.",
@@ -433,6 +449,7 @@ export const templateCommands: readonly CommandSpec[] = [
   templateGetCommand,
   templateFetchCommand,
   templateRegistryCommand,
+  templateContractCommand,
   templateValidateCommand,
   templateImportCommand,
   templateExportCommand,

@@ -141,16 +141,21 @@ describe("the command registry", () => {
     }
   });
 
-  it("leaves mcp, setup, and env without a contract, and everything else with one", () => {
-    // These three are the documented exceptions: a contract exists so a model can
+  it("leaves mcp, setup, env, and the template contract without a contract, and everything else with one", () => {
+    // These four are the documented exceptions: a contract exists so a model can
     // call it, and a model cannot usefully call "start the server it is already
-    // talking to", write a client config, or answer an interactive install
-    // prompt. Pinning the exact set keeps a fourth exception from appearing
-    // unnoticed — that is the sort of thing coverage would not catch, since a
-    // contract-less command is not `missing` or `unknown`, just unreachable by
-    // tool name.
+    // talking to", write a client config, answer an interactive install prompt,
+    // or read the format contract as a tool call (the registry CI calls
+    // `uvp template contract --json` directly). Pinning the exact set keeps a
+    // fifth exception from appearing unnoticed.
     const local = COMMANDS.filter((command) => !isToolCommand(command)).map(commandName);
-    expect(local.sort()).toEqual(["uvp env", "uvp mcp", "uvp setup", "uvp template registry"]);
+    expect(local.sort()).toEqual([
+      "uvp env",
+      "uvp mcp",
+      "uvp setup",
+      "uvp template contract",
+      "uvp template registry",
+    ]);
   });
 
   it("declares no flag that collides with a universal one", () => {
