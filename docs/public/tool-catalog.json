@@ -2465,6 +2465,11 @@
             "default": false,
             "description": "Admit a package whose only problems are licence/provenance, marked unverified.",
             "type": "boolean"
+          },
+          "compat": {
+            "default": false,
+            "description": "Also assess requires.uvp, requires.libuvcpp, and requires.features against the current uvp and the discovered libuvcpp; does not compile or run the package.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -2802,6 +2807,71 @@
           },
           "source_dir": {
             "type": "string"
+          },
+          "compatibility": {
+            "type": "object",
+            "properties": {
+              "assessed": {
+                "type": "boolean"
+              },
+              "verdict": {
+                "type": "string",
+                "enum": [
+                  "compatible",
+                  "incompatible",
+                  "undetermined",
+                  "not_declared"
+                ]
+              },
+              "uvp_version": {
+                "type": "string"
+              },
+              "libuvcpp_version": {
+                "type": "string"
+              },
+              "requirements": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "requirement": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "satisfied",
+                        "unmet",
+                        "undetermined"
+                      ]
+                    },
+                    "detail": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "requirement",
+                    "status",
+                    "detail"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "limitations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "assessed",
+              "verdict",
+              "uvp_version",
+              "requirements",
+              "limitations"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

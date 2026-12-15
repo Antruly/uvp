@@ -100,16 +100,32 @@ export const renderTemplateFetch = (output: Record<string, unknown>): string[] =
   return lines;
 };
 
-export const renderTemplateValidate = (output: Record<string, unknown>): string[] => [
-  row("valid", `${str(output["id"])}@${str(output["version"])}  ${str(output["name"])}`),
-  row("category", categoryLine(output)),
-  row("files", fileSummary(list(output["files"]))),
-  row("digest", shortDigest(str(output["digest"]))),
-  row("source", str(output["source_dir"])),
-  ...(bool(output["unverified"]) === true
-    ? [row("trust", "unverified: no licence or provenance")]
-    : []),
-];
+export const renderTemplateValidate = (output: Record<string, unknown>): string[] => {
+  const lines = [
+    row("valid", `${str(output["id"])}@${str(output["version"])}  ${str(output["name"])}`),
+    row("category", categoryLine(output)),
+    row("files", fileSummary(list(output["files"]))),
+    row("digest", shortDigest(str(output["digest"]))),
+    row("source", str(output["source_dir"])),
+    ...(bool(output["unverified"]) === true
+      ? [row("trust", "unverified: no licence or provenance")]
+      : []),
+  ];
+  const compatibility = output["compatibility"];
+  if (typeof compatibility === "object" && compatibility !== null) {
+    const record = compatibility as Record<string, unknown>;
+    lines.push(row("compatibility", str(record["verdict"])));
+    for (const entry of list(record["requirements"])) {
+      lines.push(
+        row(
+          "  requirement",
+          `${str(at(entry, "requirement"))}  ${str(at(entry, "status"))}  ${str(at(entry, "detail"))}`,
+        ),
+      );
+    }
+  }
+  return lines;
+};
 
 export const renderTemplateImport = (output: Record<string, unknown>): string[] => {
   const scan = at(output, "scan");

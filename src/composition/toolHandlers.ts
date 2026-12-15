@@ -63,6 +63,8 @@ import {
   TemplateRegistryFetchError,
 } from "../application/TemplateRegistryFetch.js";
 import { toolNames } from "../contracts/toolContracts.js";
+import { PACKAGE_VERSION } from "../generatedPackageMetadata.js";
+import { assessTemplateCompatibility } from "../application/templateCompatibility.js";
 import { unevaluatedQuestion } from "../application/assertions.js";
 import { selectToolchain } from "../application/toolchainSelection.js";
 import {
@@ -867,7 +869,7 @@ export const createToolHandlers = (
 
     [templateValidateContract.name]: handler(
       templateValidateContract.inputSchema,
-      async (input, recorder) => {
+      async (input, recorder, context) => {
         const sourceDir = path.resolve(input.source_dir);
         const pkg = await storeCall("source", () =>
           inspectTemplatePackage({
@@ -893,6 +895,37 @@ export const createToolHandlers = (
             "Validation does not compile the package and does not scan its text.",
           ],
         });
+        // Compatibility is a separate question from format validity. With
+        // `compat` set, assess the package's requires block against the running
+        // uvp and the discovered libuvcpp; a feature that the doctor did not
+        // assess stays undetermined rather than becoming a pass because its name
+        // is in the vocabulary.
+        const compatibility =
+          input.compat === true
+            ? await (async () => {
+                const requiredFeatures = [...(pkg.requires?.features ?? [])];
+                const report = await services.doctor.doctor(
+                  { features: requiredFeatures },
+                  recorder,
+                  context.signal,
+                );
+                return assessTemplateCompatibility(pkg.requires, {
+                  uvpVersion: PACKAGE_VERSION,
+                  libuvcppFound: report.libuvcpp.found,
+                  ...(report.libuvcpp.version === undefined
+                    ? {}
+                    : { libuvcppVersion: report.libuvcpp.version }),
+                  ...(report.libuvcpp.note === undefined
+                    ? {}
+                    : { libuvcppNote: report.libuvcpp.note }),
+                  features: report.features.map((entry) => ({
+                    feature: entry.feature,
+                    status: entry.status,
+                    ...(entry.note === undefined ? {} : { note: entry.note }),
+                  })),
+                });
+              })()
+            : undefined;
         // Validation answers the format question only. The credential/PII scan
         // is a different question, asked by uvp_template_import; saying so here
         // keeps an empty `findings`-shaped absence from reading as a clean scan.
@@ -912,11 +945,14 @@ export const createToolHandlers = (
             tool: templateValidateContract.name,
             provider: identity,
             limitations: [
-              "Validation establishes the package format only; it does not compile the package.",
+              input.compat === true
+                ? "Validation establishes the package format; compatibility checks declared requirements against this host and still does not compile or run the package."
+                : "Validation establishes the package format only; it does not compile the package.",
             ],
           }),
           ...templatePackageOutput(pkg),
           source_dir: input.source_dir,
+          ...(compatibility === undefined ? {} : { compatibility }),
         };
       },
     ),
