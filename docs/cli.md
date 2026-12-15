@@ -240,9 +240,14 @@ own base routes stay in `main.cpp`; this option splits the composable modules,
 not the template program. `uvp.json` records the layout and the exact
 source/header pair in `module_files`.
 
-`--module-file` and `--module-layout` are built-in-template options. A stored
-template package already controls its own file tree, so these flags are refused
-with `--template-package` rather than rewriting the package's source.
+`--module-file` and `--module-layout` work with a built-in template and with a
+stored template package that already records a split layout. A package is
+eligible when its own `uvp.json` carries `module_layout: "split"` and a
+`module_files` map; `--module-file` then moves that declared module and rewrites
+the package's own source, header, include, and CMake references. A package
+without that record refuses the flags rather than rewriting a tree it never
+declared. `--module-layout single` is refused for an eligible package because
+its files already have one source per module.
 
 Two features change the generated code rather than only the build. `http2` turns
 on cleartext HTTP/2 on the same port. `tls` makes the service serve **HTTPS and

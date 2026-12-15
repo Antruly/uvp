@@ -1,8 +1,9 @@
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import path from "node:path";
+import path, { dirname } from "node:path";
 import { promisify } from "node:util";
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -40,10 +41,17 @@ interface RunResult {
   readonly stderr: string;
 }
 
-const run = async (args: readonly string[]): Promise<RunResult> => {
+const run = async (
+  args: readonly string[],
+  env: Record<string, string> = {},
+): Promise<RunResult> => {
   try {
     const { stdout, stderr } = await exec(process.execPath, [UVP, ...args], {
-      env: { ...process.env, UVP_TEMPLATE_HOME: path.join(tmpdir(), "uvp-workspace-layout-store") },
+      env: {
+        ...process.env,
+        UVP_TEMPLATE_HOME: path.join(tmpdir(), "uvp-workspace-layout-store"),
+        ...env,
+      },
       timeout: TIMEOUT_MS,
       maxBuffer: 1024 * 1024,
     });
@@ -206,5 +214,94 @@ describe("uvp init module layout", () => {
       expect(result.code, `${source}: ${result.stderr}`).not.toBe(0);
       expect(existsSync(path.join(root, "CMakeLists.txt"))).toBe(false);
     }
+  });
+});
+
+describe("uvp init module layout for a stored package", () => {
+  const packageAt = async (root: string): Promise<string> => {
+    const dir = path.join(root, "package");
+    const files: Record<string, string> = {
+      "uvp.json": JSON.stringify({
+        uvp: 1,
+        name: "pkg",
+        binary: "pkg",
+        port: 8080,
+        features: [],
+        module_layout: "split",
+        module_files: {
+          health: { source: "src/modules/health.cpp", header: "src/modules/health.h" },
+        },
+      }),
+      "src/main.cpp": '#include "modules/health.h"\nint main() { uvp_install_health(nullptr); }\n',
+      "src/modules/health.h": "#pragma once\nvoid uvp_install_health(void *);\n",
+      "src/modules/health.cpp": '#include "modules/health.h"\nvoid uvp_install_health(void *) {}\n',
+      "CMakeLists.txt": "add_executable(pkg src/main.cpp src/modules/health.cpp)\n",
+    };
+    const declared: { path: string; digest: string; bytes: number }[] = [];
+    for (const [relative, text] of Object.entries(files)) {
+      const bytes = Buffer.from(text, "utf8");
+      await mkdir(dirname(path.join(dir, "files", relative)), { recursive: true });
+      await writeFile(path.join(dir, "files", relative), bytes);
+      declared.push({
+        path: relative,
+        digest: `sha256:${createHash("sha256").update(bytes).digest("hex")}`,
+        bytes: bytes.byteLength,
+      });
+    }
+    await writeFile(
+      path.join(dir, "template.json"),
+      JSON.stringify({
+        schema: "uvp.template/1",
+        id: "split-package",
+        version: "1.0.0",
+        name: "Split package",
+        category: "backend",
+        files: declared,
+        license: { spdx: "MIT", file: "LICENSE" },
+        provenance: { author: "uvp tests", createdAt: "2026-12-15T00:00:00Z" },
+      }),
+    );
+    await writeFile(path.join(dir, "README.md"), "# Split package\n");
+    await writeFile(path.join(dir, "LICENSE"), "MIT\n");
+    return dir;
+  };
+
+  it("moves a package module and reports the resolved map", async () => {
+    const root = await temporaryRoot();
+    const store = path.join(root, "store");
+    const env = { UVP_TEMPLATE_HOME: store };
+    const source = await packageAt(root);
+    const importResult = await run(["template", "import", source, "--json"], env);
+    expect(importResult.code, importResult.stderr).toBe(0);
+    const target = path.join(root, "workspace");
+    const initialized = await run(
+      [
+        "init",
+        target,
+        "--name",
+        "pkg",
+        "--template-package",
+        "split-package@1.0.0",
+        "--module-file",
+        "health=src/api/health_route.cpp",
+        "--json",
+      ],
+      env,
+    );
+    expect(initialized.code, initialized.stderr).toBe(0);
+    const output = json(initialized);
+    expectContractOutput(output);
+    expect(output["module_layout"]).toBe("split");
+    expect(output["modules"]).toEqual(["health"]);
+    expect(output["module_files"]).toEqual({
+      health: { source: "src/api/health_route.cpp", header: "src/api/health_route.h" },
+    });
+    expect(await readFile(path.join(target, "src", "api", "health_route.cpp"), "utf8")).toContain(
+      '"api/health_route.h"',
+    );
+    expect(await readFile(path.join(target, "CMakeLists.txt"), "utf8")).toContain(
+      "src/api/health_route.cpp",
+    );
+    expect(await readFile(path.join(target, "uvp.json"), "utf8")).toContain('"health": {');
   });
 });

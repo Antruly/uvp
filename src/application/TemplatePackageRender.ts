@@ -7,7 +7,21 @@ import {
   type UvpFrontendApp,
   type UvpFrontendSelection,
 } from "../domain/frontends.js";
+import {
+  resolveModules,
+  type UvpModule,
+  type UvpModuleFileAssignment,
+  type UvpModuleFileMap,
+  type UvpModuleLayout,
+} from "../domain/modules.js";
 import type { StoredTemplatePackageSource } from "./TemplateStore.js";
+import {
+  packageModuleFileProblem,
+  packageModuleFilesOf,
+  resolvePackageModuleFiles,
+  rewritePackageModuleFiles,
+  type PackageModuleFiles,
+} from "./TemplatePackageModules.js";
 
 /**
  * Render a stored template package into the files of a generated workspace.
@@ -56,6 +70,13 @@ export interface PackageWorkspaceRenderInput {
   readonly source: StoredTemplatePackageSource;
   readonly name: string;
   readonly port: number;
+  /**
+   * Per-module source overrides, as the CLI parsed `--module-file`.
+   *
+   * Only a package whose own `uvp.json` records a split layout can honour
+   * these; the renderer refuses an override against a package that does not.
+   */
+  readonly moduleFiles?: readonly UvpModuleFileAssignment[] | undefined;
 }
 
 export interface RenderedPackageFile {
@@ -70,6 +91,15 @@ export interface RenderedPackageWorkspace {
    * package's manifest names none. `uvp run` reads the same field.
    */
   readonly binary: string;
+  /**
+   * The application modules the package declares, in canonical order. Empty
+   * when the package carries no split module map.
+   */
+  readonly modules: readonly UvpModule[];
+  /** `single` unless the package's own `uvp.json` declares a split layout. */
+  readonly moduleLayout: UvpModuleLayout;
+  /** The resolved module source/header map, or empty for a single layout. */
+  readonly moduleFiles: Readonly<Partial<Record<UvpModule, UvpModuleFileMap>>>;
   /** The Node frontend app recorded in the manifest, or none. */
   readonly frontends: readonly UvpFrontendSelection[];
   /** Exactly the routes the package declared, or none. */
@@ -184,6 +214,8 @@ interface WorkspaceManifestFields {
   readonly port: number;
   readonly features: readonly string[];
   readonly frontends?: readonly UvpFrontendSelection[];
+  readonly moduleLayout?: UvpModuleLayout;
+  readonly moduleFiles?: Readonly<Partial<Record<UvpModule, UvpModuleFileMap>>>;
   readonly libuvcpp?: string;
   readonly templatePackage: {
     readonly id: string;
@@ -199,6 +231,8 @@ const generatedManifest = (fields: WorkspaceManifestFields): Record<string, unkn
   port: fields.port,
   features: [...fields.features],
   ...(fields.frontends === undefined ? {} : { frontends: [...fields.frontends] }),
+  ...(fields.moduleLayout === undefined ? {} : { module_layout: fields.moduleLayout }),
+  ...(fields.moduleFiles === undefined ? {} : { module_files: fields.moduleFiles }),
   template_package: { ...fields.templatePackage },
   ...(fields.libuvcpp === undefined ? {} : { requirements: { libuvcpp: fields.libuvcpp } }),
 });
@@ -241,6 +275,8 @@ const mergedManifest = (
   const manifest = { ...(parsed as Record<string, unknown>) };
   delete manifest["template"];
   manifest["template_package"] = { ...fields.templatePackage };
+  if (fields.moduleLayout !== undefined) manifest["module_layout"] = fields.moduleLayout;
+  if (fields.moduleFiles !== undefined) manifest["module_files"] = fields.moduleFiles;
   if (manifest["frontends"] === undefined && fields.frontends !== undefined) {
     manifest["frontends"] = [...fields.frontends];
   }
@@ -300,7 +336,45 @@ export const renderTemplatePackageWorkspace = (
 ): RenderedPackageWorkspace => {
   const pkg = input.source.package;
   const features = pkg.requires?.features ?? [];
-  const rendered = input.source.files.map((file) =>
+  const overrides = input.moduleFiles ?? [];
+  const declared = packageModuleFilesOf(input.source);
+  if (declared === undefined && overrides.length > 0) {
+    throw packageDefect(
+      "This package does not declare a split module layout, so --module-file cannot move a module.",
+      "Use a package generated with --module-layout split, or drop --module-file.",
+    );
+  }
+  if (declared !== undefined) {
+    const problem = packageModuleFileProblem(declared, overrides);
+    if (problem !== undefined) {
+      throw packageDefect(problem, "Correct the --module-file assignment and try again.");
+    }
+  }
+  const resolved: PackageModuleFiles =
+    declared === undefined ? {} : resolvePackageModuleFiles(declared, overrides);
+  const packagePaths = new Set(input.source.files.map((file) => file.path));
+  for (const module of Object.keys(resolved) as UvpModule[]) {
+    const file = resolved[module];
+    if (file === undefined) continue;
+    for (const path of [file.source, file.header]) {
+      if (
+        packagePaths.has(path) &&
+        declared?.[module] !== undefined &&
+        path !== declared[module].source &&
+        path !== declared[module].header
+      ) {
+        throw packageDefect(
+          `--module-file would write ${path}, which is another file in this package.`,
+          "Choose a path that is not already part of the package tree.",
+        );
+      }
+    }
+  }
+  const sourceFiles =
+    declared === undefined
+      ? input.source.files
+      : rewritePackageModuleFiles(input.source.files, declared, resolved);
+  const rendered = sourceFiles.map((file) =>
     renderFile(file, { name: input.name, port: input.port, features }),
   );
   const inferredFrontend = frontendAppOf(input.source, rendered);
@@ -310,6 +384,7 @@ export const renderTemplatePackageWorkspace = (
     port: input.port,
     features,
     ...(inferredFrontend === undefined ? {} : { frontends: [inferredFrontend] }),
+    ...(declared === undefined ? {} : { moduleLayout: "split", moduleFiles: resolved }),
     ...(pkg.requires?.libuvcpp === undefined ? {} : { libuvcpp: pkg.requires.libuvcpp }),
     templatePackage: { id: pkg.id, version: pkg.version, digest: pkg.digest },
   };
@@ -327,9 +402,13 @@ export const renderTemplatePackageWorkspace = (
     binary = merged.binary;
   }
 
+  const modules = resolveModules(Object.keys(resolved) as UvpModule[]);
   return {
     files: rendered,
     binary,
+    modules,
+    moduleLayout: declared === undefined ? "single" : "split",
+    moduleFiles: resolved,
     frontends: recordedFrontends(rendered),
     routes: pkg.routes ?? [],
     ...(pkg.routes === undefined ? { routesLimitation: "The package declares no routes." } : {}),

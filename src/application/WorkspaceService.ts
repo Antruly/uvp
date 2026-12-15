@@ -53,6 +53,7 @@ import {
   type UvpModuleLayout,
 } from "../domain/modules.js";
 import { renderTemplatePackageWorkspace } from "./TemplatePackageRender.js";
+import { packageModuleFileProblem, packageModuleFilesOf } from "./TemplatePackageModules.js";
 import type { StoredTemplatePackageSource } from "./TemplateStore.js";
 import { describeStop } from "./ProcessSupervisor.js";
 import { tailWithin } from "./evidenceHelpers.js";
@@ -443,12 +444,12 @@ export class WorkspaceService {
       // the built-in generators. This workspace's source is the package's, so
       // accepting one would either change nothing or compose code the package
       // never declared; refusing names the option instead of silently ignoring
-      // it.
+      // it. Module files are different: a package made from a split workspace
+      // records its own module map in `uvp.json`, and that map is the
+      // package's declaration, not a built-in composition request.
       const builtInOnly = [
         input.features === undefined ? undefined : "features",
         input.modules === undefined ? undefined : "modules",
-        input.moduleLayout === undefined ? undefined : "module_layout",
-        input.moduleFiles === undefined ? undefined : "module_files",
         input.eventPayloads === undefined ? undefined : "event_payloads",
         input.frontends === undefined ? undefined : "frontends",
       ].filter((name): name is string => name !== undefined);
@@ -468,10 +469,72 @@ export class WorkspaceService {
           },
         });
       }
+      const packageModules = packageModuleFilesOf(input.templatePackage);
+      if (input.moduleLayout !== undefined && !isUvpModuleLayout(input.moduleLayout)) {
+        throw new UvpFailure({
+          code: "invalid_request",
+          message: `Unknown module layout: ${input.moduleLayout}. Known layouts: single, split.`,
+          remediation: { action: "Pass --module-layout split, or drop the option." },
+          details: { module_layout: input.moduleLayout },
+        });
+      }
+      if (input.moduleLayout === "single" && packageModules !== undefined) {
+        throw new UvpFailure({
+          code: "invalid_request",
+          message:
+            "A split package already owns one source per module; --module-layout single would " +
+            "claim a layout its files do not have.",
+          remediation: {
+            action: "Drop --module-layout single, or use a package without a split layout.",
+          },
+          details: { template_package: input.templatePackage.package.id },
+        });
+      }
+      if (input.moduleLayout === "split" && packageModules === undefined) {
+        throw new UvpFailure({
+          code: "invalid_request",
+          message:
+            "This package does not record a split module layout, so --module-layout split cannot " +
+            "be honoured.",
+          remediation: {
+            action:
+              "Use a package generated with --module-layout split, or drop --module-layout split.",
+          },
+          details: { template_package: input.templatePackage.package.id },
+        });
+      }
+      if ((input.moduleFiles?.length ?? 0) > 0 && packageModules === undefined) {
+        throw new UvpFailure({
+          code: "invalid_request",
+          message:
+            "This package does not record a split module layout, so --module-file cannot move a module.",
+          remediation: {
+            action: "Use a package generated with --module-layout split, or drop --module-file.",
+          },
+          details: { template_package: input.templatePackage.package.id },
+        });
+      }
+      if (packageModules !== undefined) {
+        const problem = packageModuleFileProblem(packageModules, input.moduleFiles ?? []);
+        if (problem !== undefined) {
+          throw new UvpFailure({
+            code: "invalid_request",
+            message: problem,
+            remediation: {
+              action: "Correct the --module-file assignment and try again.",
+            },
+            details: {
+              template_package: input.templatePackage.package.id,
+              module_files: (input.moduleFiles ?? []).map((file) => ({ ...file })),
+            },
+          });
+        }
+      }
       const rendered = renderTemplatePackageWorkspace({
         source: input.templatePackage,
         name: input.name,
         port: input.port,
+        ...(input.moduleFiles === undefined ? {} : { moduleFiles: input.moduleFiles }),
       });
       const createdFiles = await writeGeneratedFiles(root, rendered.files);
       return {
@@ -482,9 +545,9 @@ export class WorkspaceService {
           version: input.templatePackage.package.version,
           digest: input.templatePackage.package.digest,
         },
-        modules: [],
-        moduleLayout: "single",
-        moduleFiles: {},
+        modules: [...rendered.modules],
+        moduleLayout: rendered.moduleLayout,
+        moduleFiles: rendered.moduleFiles,
         frontends: [...rendered.frontends],
         files: createdFiles,
         routes: [...rendered.routes],

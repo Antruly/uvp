@@ -92,7 +92,9 @@ export const workspaceCreateContract = defineTool({
             "`template_package` record. Exactly one selector is used: `template` or " +
             "`template_package`, not both. `features`, `modules`, `event_payloads`, and " +
             "`frontends` are refused with it, because they compose the built-in generators rather " +
-            "than the package's source.",
+            "than the package's source. `module_layout` and `module_files` are accepted only when " +
+            "the package's own `uvp.json` records a split layout; that file is the package's " +
+            "declaration of where its modules live.",
         ),
       features: z
         .array(z.enum(UVP_FEATURES))
@@ -125,7 +127,9 @@ export const workspaceCreateContract = defineTool({
           "Where application modules are written. `single` (the default) keeps every module in " +
             "`src/main.cpp`, exactly as earlier versions generated it. `split` writes one header and " +
             "one source per module under `src/`, and wires `main.cpp`, `CMakeLists.txt`, and " +
-            "`uvp.json` to them. The template's own base routes stay in `main.cpp` in both layouts.",
+            "`uvp.json` to them. The template's own base routes stay in `main.cpp` in both layouts. " +
+            "With `template_package`, `split` is accepted only when the package's own `uvp.json` " +
+            "already records that layout; `single` is refused for a package that owns a split tree.",
         ),
       module_files: z
         .array(
@@ -145,7 +149,10 @@ export const workspaceCreateContract = defineTool({
           "Per-module source overrides for a split layout, as `{module, source}` objects. " +
             "Naming a module here selects it and implies `module_layout: split`; passing it with " +
             "an explicit `single` layout is refused. Paths must be unique per source and per " +
-            "derived header, and may not name a generated file such as `src/main.cpp`.",
+            "derived header, and may not name a generated file such as `src/main.cpp`. With " +
+            "`template_package`, the module must appear in the package's `uvp.json` " +
+            "`module_files`, and the package's own source, header, include, and CMake references " +
+            "are rewritten to the new paths.",
         ),
       event_payloads: z
         .enum(UVP_EVENT_PAYLOAD_POLICIES)

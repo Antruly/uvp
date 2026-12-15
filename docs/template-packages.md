@@ -18,6 +18,43 @@ workspace. The store never executes a package: the source tree is copied into
 the generated workspace, and building that workspace remains the evidence that
 it works.
 
+## Module files
+
+A package can expose the split module layout `uvp init` writes. It does so in its
+own `uvp.json`, not in `template.json`: the package's `files/` tree carries:
+
+```json
+{
+  "uvp": 1,
+  "module_layout": "split",
+  "module_files": {
+    "health": { "source": "src/modules/health.cpp", "header": "src/modules/health.h" }
+  }
+}
+```
+
+`uvp init --template-package ... --module-file health=src/api/health_route.cpp`
+then:
+
+- requires `health` to appear in that map;
+- validates the new source with the same `src/`-relative path rules as a
+  built-in module;
+- derives the header with `.cpp` → `.h`;
+- rewrites the old source, header, and `src/`-relative include spelling in every
+  UTF-8 package file;
+- renames the declared source and header;
+- records the resolved `module_layout` and `module_files` in the generated
+  `uvp.json`.
+
+`--module-layout split` without overrides is accepted for an eligible package
+and leaves its tree alone. `--module-layout single` is refused: the package
+already owns a split tree. A package without the record refuses the module flags
+with an actionable error instead of guessing which files are modules.
+
+This is a workspace-level extension, not a new `uvp.template/1` key: the package
+manifest remains closed, and a client that does not know this field simply copies
+the package as before.
+
 ## Package layout
 
 ```text

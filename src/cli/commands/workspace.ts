@@ -92,7 +92,8 @@ export const initCommand: CommandSpec = {
       value: "MODULE=PATH",
       description:
         "Write MODULE's source to PATH instead of its default, under src/ and ending in .cpp. " +
-        "Repeatable; naming a module this way selects it and implies --module-layout split.",
+        "Repeatable. For a built-in template it also selects the module; for a template package " +
+        "the module must already appear in the package's uvp.json module_files.",
     },
     {
       name: "event-payloads",

@@ -89,6 +89,50 @@ const writePackage = async (root: string): Promise<string> => {
   return dir;
 };
 
+/**
+ * Write a split `websocket-test` workspace as a package.
+ *
+ * The package's own `uvp.json` is the module map the init path reads. Writing
+ * the package from the renderer rather than hand-building a tree keeps this
+ * lane honest about the producer and consumer agreeing on the same files.
+ */
+const writeSplitPackage = async (root: string): Promise<string> => {
+  const dir = join(root, "split-package");
+  const files = renderTemplate("websocket-test", {
+    name: "svc",
+    port: PORT + 1,
+    features: ["websocket"],
+    layout: "split",
+    modules: ["health"],
+  });
+  const declared: { path: string; digest: string; bytes: number }[] = [];
+  for (const file of files) {
+    const bytes = Buffer.from(file.content, "utf8");
+    await mkdir(dirname(join(dir, "files", file.path)), { recursive: true });
+    await writeFile(join(dir, "files", file.path), bytes);
+    declared.push({ path: file.path, digest: digestOf(bytes), bytes: bytes.byteLength });
+  }
+  await writeFile(
+    join(dir, "template.json"),
+    JSON.stringify({
+      schema: "uvp.template/1",
+      id: "split-websocket-package",
+      version: "1.0.0",
+      name: "Split websocket package",
+      description: "A split websocket-test workspace",
+      category: "backend",
+      requires: { features: ["websocket"] },
+      routes: ["GET /healthz"],
+      files: declared,
+      license: { spdx: "MIT", file: "LICENSE" },
+      provenance: { author: "uvp tests", createdAt: "2026-12-15T00:00:00Z" },
+    }),
+  );
+  await writeFile(join(dir, "README.md"), "# Split websocket package\n");
+  await writeFile(join(dir, "LICENSE"), "MIT\n");
+  return dir;
+};
+
 afterAll(() => {
   cleanup();
 });
@@ -163,6 +207,62 @@ describe.skipIf(realLibuvcpp === undefined)(
       // configure and compile of the package's files.
       const build = result["build"] as Record<string, unknown>;
       expect(build["succeeded"]).toBe(true);
+    }, 600_000);
+
+    it("moves a declared package module and builds the moved tree", async () => {
+      const root = scratch();
+      const store = join(root, "store");
+      const env = { UVP_TEMPLATE_HOME: store };
+      const source = await writeSplitPackage(root);
+      const imported = await runCli(["template", "import", source, "--json"], { env });
+      expect(imported.exit, imported.stderr).toBe(EXIT_OK);
+
+      const target = join(root, "split-package-workspace");
+      const initialized = await runCli(
+        [
+          "init",
+          target,
+          "--name",
+          "svc",
+          "--template-package",
+          "split-websocket-package@1.0.0",
+          "--module-file",
+          "health=src/api/health_route.cpp",
+          "--port",
+          String(PORT + 1),
+          "--json",
+        ],
+        { env },
+      );
+      expect(initialized.exit, initialized.stderr).toBe(EXIT_OK);
+      const created = resultOrThrow(initialized);
+      expect(created["module_layout"]).toBe("split");
+      expect(created["modules"]).toEqual(["health"]);
+      expect(created["module_files"]).toEqual({
+        health: { source: "src/api/health_route.cpp", header: "src/api/health_route.h" },
+      });
+
+      const verified = await runCli(
+        [
+          "verify",
+          target,
+          "--port",
+          String(PORT + 1),
+          "--ready-path",
+          "/healthz",
+          "--request",
+          "GET",
+          "/healthz",
+          "--assert",
+          "status=200",
+          "--json",
+        ],
+        { env },
+      );
+      expect(verified.exit, verified.stderr || verified.stdout.slice(0, 800)).toBe(EXIT_OK);
+      const result = resultOrThrow(verified);
+      expect(result["status"]).toBe("verified");
+      expect((result["build"] as Record<string, unknown>)["succeeded"]).toBe(true);
     }, 600_000);
   },
 );
