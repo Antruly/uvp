@@ -493,13 +493,21 @@ describe("requesting a feature a web-app template has no code for", () => {
     // wrong fact.
     const withGuard = UVP_FEATURES.filter(
       (feature) =>
-        feature !== "grpc" && feature !== "socks5" && feature !== "tcp" && feature !== "udp",
+        feature !== "grpc" &&
+        feature !== "socks5" &&
+        feature !== "tcp" &&
+        feature !== "udp" &&
+        feature !== "http-proxy",
     );
     const withoutGuard = UVP_FEATURES.filter(
       (feature) =>
-        feature === "grpc" || feature === "socks5" || feature === "tcp" || feature === "udp",
+        feature === "grpc" ||
+        feature === "socks5" ||
+        feature === "tcp" ||
+        feature === "udp" ||
+        feature === "http-proxy",
     );
-    expect(withoutGuard).toEqual(["grpc", "socks5", "tcp", "udp"]);
+    expect(withoutGuard).toEqual(["grpc", "socks5", "tcp", "udp", "http-proxy"]);
 
     for (const feature of withGuard) {
       const source = render("hello-http", [feature]);
@@ -1270,6 +1278,19 @@ describe("composable module rendering", () => {
     expect(source).toContain("#include <net/uvcpp_udp_server.h>");
     expect(source).toContain("uvp_start_tcp_echo();");
     expect(source).toContain("uvp_start_udp_echo();");
+  });
+
+  it("renders the HTTP proxy module's include and start call", () => {
+    const source =
+      renderTemplate("hello-http", {
+        name: "svc",
+        port: 8080,
+        features: ["http-proxy"],
+        modules: ["http-proxy"],
+      }).find((file) => file.path === "src/main.cpp")?.content ?? "";
+    expect(source).toContain("#include <net/uvcpp_http_proxy_server.h>");
+    expect(source).toContain("uvp_start_http_proxy();");
+    expect(source).toContain("UVP_HTTP_PROXY_PORT");
   });
 
   it("renders the SOCKS5 proxy module's include and start call", () => {

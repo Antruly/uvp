@@ -111,7 +111,8 @@ export const workspaceCreateContract = defineTool({
             "`http-client` enables the outbound HTTP/1.1 client; `http-fetch` is the only module that calls it. " +
             "`ws-client` enables the outbound WebSocket client; `ws-probe` is the only module that calls it. " +
             "`socks5` enables the SOCKS5 server; `socks5-proxy` starts a loopback listener on its own port. " +
-            "`tcp` and `udp` enable the raw echo listeners; `tcp-echo` and `udp-echo` start them.",
+            "`tcp` and `udp` enable the raw echo listeners; `tcp-echo` and `udp-echo` start them. " +
+            "`http-proxy` enables the HTTP proxy server; the `http-proxy` module starts it.",
         ),
       port: z.number().int().min(1).max(65535).default(8080),
       modules: z
@@ -123,8 +124,8 @@ export const workspaceCreateContract = defineTool({
             "`static-console`, and every other template none; `evidence-log` is opt-in everywhere. " +
             "`websocket-echo` needs the `websocket` feature, `redis-cache` needs `redis`, `http-fetch` " +
             "needs `http-client`, `ws-probe` needs `ws-client`, `socks5-proxy` needs `socks5`, " +
-            "`tcp-echo` needs `tcp`, `udp-echo` needs `udp`, and `static-console` composes " +
-            "`websocket-echo` and `echo-log`. A module whose exact route " +
+            "`tcp-echo` needs `tcp`, `udp-echo` needs `udp`, `http-proxy` needs `http-proxy`, and " +
+            "`static-console` composes `websocket-echo` and `echo-log`. A module whose exact route " +
             "the template already serves is refused, as is any module on `http3-service`.",
         ),
       module_layout: z
