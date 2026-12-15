@@ -205,6 +205,15 @@ JSON 两者完全一致。在别的模板上声明 `db` 和其它特性一样，
 `UVCPP_ENABLE_GRPC` 这个 CMake 选项，也没有 `UVCPP_GRPC_ENABLE` 配置符号。
 因此 uvp 只做头文件探测，不宣称提供 gRPC 服务端或客户端。
 
+`zlib`、`brotli` 启用响应压缩：声明其中任一项的 workspace 会为生成的 HTTP 响应
+打开 `uvcpp_web_app` 压缩；libuvcpp 没有编入对应编码器时，`uvp doctor` 会在
+configure 之前拒绝。
+
+`memory-pool` 只是构建要求：uvp 记录 libuvcpp 的 `UVCPP_BUILD_EXPAND` /
+`UVCPP_ENABLE_MEMORY_POOL` 开关，但没有生成公共内存池 API 示例，也不宣称实测
+分配行为。`wsdl` 同样只是构建要求；生成的 `soap-service` 直接写 SOAP envelope，
+不是 WSDL 生成的服务。
+
 `capi`、`zlib`、`brotli`、`memory-pool`、`wsdl`、`orm`、`db-mysql`、`db-pgsql`、
 `db-odbc`、`db-mongodb` 是构建要求：只记录对应的 libuvcpp 开关和宏，不生成该层代码。
 

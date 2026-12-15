@@ -197,6 +197,16 @@ installs `grpc/uvcpp_grpc.h` and `grpc/uvcpp_grpc_server.h` but exposes neither
 a `UVCPP_ENABLE_GRPC` CMake option nor a `UVCPP_GRPC_ENABLE` config symbol.
 uvp therefore checks the header and advertises no gRPC service or client.
 
+`zlib` and `brotli` enable response compression. A workspace declaring either
+turns on `uvcpp_web_app` compression for generated HTTP responses; a build
+without that encoder fails `uvp doctor` before configure.
+
+`memory-pool` is a build requirement only: uvp records libuvcpp's
+`UVCPP_BUILD_EXPAND` / `UVCPP_ENABLE_MEMORY_POOL` switches but has no generated
+public memory-pool API example and claims no measured allocation behavior.
+`wsdl` is also a build requirement only; the generated `soap-service` template
+writes SOAP envelopes directly and is not a WSDL-generated service.
+
 Most templates start a `uvcpp_web_app`. `http3-service` does not: it is written
 against `uvcpp_http_server`, which is the only type in 1.7.0 that can open a QUIC
 listener, and it serves one route table over TCP and HTTP/3 at once.

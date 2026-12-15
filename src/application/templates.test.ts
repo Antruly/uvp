@@ -1282,6 +1282,17 @@ describe("composable module rendering", () => {
     expect(source).toContain("uvp_start_udp_echo();");
   });
 
+  it("renders compression setup when zlib or brotli is selected", () => {
+    const source =
+      renderTemplate("hello-http", {
+        name: "svc",
+        port: 8080,
+        features: ["zlib"],
+      }).find((file) => file.path === "src/main.cpp")?.content ?? "";
+    expect(source).toContain("app.set_compression(true);");
+    expect(source).toContain("app.set_compress_min_body_size(0);");
+  });
+
   it("renders the HTTP proxy module's include and start call", () => {
     const source =
       renderTemplate("hello-http", {
