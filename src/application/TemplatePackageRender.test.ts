@@ -70,6 +70,27 @@ const textOf = (
   path: string,
 ): string => Buffer.from(contentOf(rendered, path)).toString("utf8");
 
+describe("package uvp.json placeholders", () => {
+  it("parses a package manifest whose numeric port is a placeholder", () => {
+    const rendered = renderTemplatePackageWorkspace({
+      source: source([
+        textFile(
+          "uvp.json",
+          '{\n  "uvp": 1,\n  "name": "{{project.name}}",\n  "port": {{project.port}},\n  "features": []\n}\n',
+        ),
+        textFile("src/main.cpp", "int main() { return 0; }\n"),
+      ]),
+      name: "api-demo",
+      port: 19444,
+    });
+    expect(JSON.parse(textOf(rendered, "uvp.json"))).toMatchObject({
+      name: "api-demo",
+      port: 19444,
+      template_package: { id: "acme-dashboard", version: "1.2.0" },
+    });
+  });
+});
+
 describe("placeholders", () => {
   it("substitutes the three v1 placeholders in every text file", () => {
     const rendered = renderTemplatePackageWorkspace({

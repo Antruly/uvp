@@ -337,7 +337,7 @@ export const renderTemplatePackageWorkspace = (
   const pkg = input.source.package;
   const features = pkg.requires?.features ?? [];
   const overrides = input.moduleFiles ?? [];
-  const declared = packageModuleFilesOf(input.source);
+  const declared = packageModuleFilesOf(input.source, { name: input.name, port: input.port });
   if (declared === undefined && overrides.length > 0) {
     throw packageDefect(
       "This package does not declare a split module layout, so --module-file cannot move a module.",
