@@ -24,6 +24,9 @@ import {
 const TARGET_PORT = 8140;
 const FETCH_PORT = 8141;
 
+const hasHttpClient =
+  realLibuvcpp !== undefined && realLibuvcpp.modules.includes("UVCPP_WEB_CLIENT_ENABLE");
+
 const bodyText = (result: Record<string, unknown>): string => {
   const body = result["body"];
   if (typeof body !== "object" || body === null) return "";
@@ -31,10 +34,12 @@ const bodyText = (result: Record<string, unknown>): string => {
   return typeof text === "string" ? text : "";
 };
 
-describe.skipIf(realLibuvcpp === undefined)(
+describe.skipIf(realLibuvcpp === undefined || !hasHttpClient)(
   realLibuvcpp === undefined
     ? `the outbound HTTP client module — skipped: ${skipReason}`
-    : `the outbound HTTP client module, on real CMake, libuvcpp ${realLibuvcpp.version}`,
+    : !hasHttpClient
+      ? `the outbound HTTP client module — skipped: libuvcpp ${realLibuvcpp.version} does not report UVCPP_WEB_CLIENT_ENABLE`
+      : `the outbound HTTP client module, on real CMake, libuvcpp ${realLibuvcpp.version}`,
   () => {
     afterAll(() => {
       cleanup();
