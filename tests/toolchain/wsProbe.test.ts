@@ -23,6 +23,11 @@ import {
 const TARGET_PORT = 8142;
 const PROBE_PORT = 8143;
 
+const hasWsClient =
+  realLibuvcpp !== undefined &&
+  realLibuvcpp.modules.includes("UVCPP_WEB_WS_ENABLE") &&
+  realLibuvcpp.modules.includes("UVCPP_WEBAPP_ENABLE");
+
 const bodyText = (result: Record<string, unknown>): string => {
   const body = result["body"];
   if (typeof body !== "object" || body === null) return "";
@@ -30,10 +35,12 @@ const bodyText = (result: Record<string, unknown>): string => {
   return typeof text === "string" ? text : "";
 };
 
-describe.skipIf(realLibuvcpp === undefined)(
+describe.skipIf(realLibuvcpp === undefined || !hasWsClient)(
   realLibuvcpp === undefined
     ? `the outbound WebSocket client module — skipped: ${skipReason}`
-    : `the outbound WebSocket client module, on real CMake, libuvcpp ${realLibuvcpp.version}`,
+    : !hasWsClient
+      ? `the outbound WebSocket client module — skipped: libuvcpp ${realLibuvcpp.version} does not report both UVCPP_WEB_WS_ENABLE and UVCPP_WEBAPP_ENABLE`
+      : `the outbound WebSocket client module, on real CMake, libuvcpp ${realLibuvcpp.version}`,
   () => {
     afterAll(() => {
       cleanup();
