@@ -188,7 +188,7 @@ That last rule is the one that shapes everything else. A tool that says
 Templates: `hello-http`, `rest-api`, `websocket-echo`, `websocket-test`,
 `soap-service`, `static-files`, `http3-service`.
 
-Features: `tls`, `http2`, `http3`, `grpc`, `websocket`, `http-client`, `soap`, `db`, `redis`. Each maps
+Features: `tls`, `http2`, `http3`, `grpc`, `websocket`, `http-client`, `ws-client`, `soap`, `db`, `redis`. Each maps
 to real libuvcpp CMake switches and configuration macros; the mapping is
 documented, including the one feature libuvcpp has no switch for.
 
@@ -212,6 +212,10 @@ reporting an absent key that was never read.
 module installs `GET /fetch`, which calls `UVP_FETCH_URL` and returns the
 upstream status and bytes. A connect or request failure is a `502`; the target
 is configuration, not a caller-supplied URL.
+
+`ws-client` enables the outbound WebSocket client. The `ws-probe` module
+installs `GET /ws-probe`, sends one `ping` frame to `UVP_WS_URL`, and returns the
+reply. A silent peer is a `504` after the bounded wait.
 
 ## Template registry
 

@@ -108,7 +108,8 @@ export const workspaceCreateContract = defineTool({
             "template that keeps anything: `rest-api` is written with libuvcpp's connection pool in " +
             "place of its in-memory map, and the other templates carry it as a build requirement only. " +
             "`redis` adds the Redis client; the `redis-cache` module is the only code that reads it. " +
-            "`http-client` enables the outbound HTTP/1.1 client; `http-fetch` is the only module that calls it.",
+            "`http-client` enables the outbound HTTP/1.1 client; `http-fetch` is the only module that calls it. " +
+            "`ws-client` enables the outbound WebSocket client; `ws-probe` is the only module that calls it.",
         ),
       port: z.number().int().min(1).max(65535).default(8080),
       modules: z
@@ -119,7 +120,8 @@ export const workspaceCreateContract = defineTool({
             "own default: `websocket-test` composes `health`, `echo-log`, `websocket-echo` and " +
             "`static-console`, and every other template none; `evidence-log` is opt-in everywhere. " +
             "`websocket-echo` needs the `websocket` feature, `redis-cache` needs `redis`, `http-fetch` " +
-            "needs `http-client`, and `static-console` composes `websocket-echo` and `echo-log`. A module whose exact route " +
+            "needs `http-client`, `ws-probe` needs `ws-client`, and `static-console` composes " +
+            "`websocket-echo` and `echo-log`. A module whose exact route " +
             "the template already serves is refused, as is any module on `http3-service`.",
         ),
       module_layout: z

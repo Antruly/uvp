@@ -1205,34 +1205,6 @@ describe("split module layout", () => {
     expect(fileAt(files, "CMakeLists.txt")).toContain("src/http/health_api.cpp");
   });
 
-  it("renders the outbound HTTP client module's include, parser, and route", () => {
-    const source =
-      renderTemplate("hello-http", {
-        name: "svc",
-        port: 8080,
-        features: ["http-client"],
-        modules: ["http-fetch"],
-      }).find((file) => file.path === "src/main.cpp")?.content ?? "";
-    expect(source).toContain("#include <web/uvcpp_http_client.h>");
-    expect(source).toContain('app.get("/fetch"');
-    expect(source).toContain("uvcpp_http_client client;");
-    expect(source).toContain("UVP_FETCH_URL");
-  });
-
-  it("renders the Redis cache module's include and routes", () => {
-    const source =
-      renderTemplate("hello-http", {
-        name: "svc",
-        port: 8080,
-        features: ["redis"],
-        modules: ["redis-cache"],
-      }).find((file) => file.path === "src/main.cpp")?.content ?? "";
-    expect(source).toContain("#include <redis/uvcpp_redis.h>");
-    expect(source).toContain('app.get("/cache/:key"');
-    expect(source).toContain('app.post("/cache/:key"');
-    expect(source).toContain("EnsureRedisCache(app);");
-  });
-
   it("calls the echo log through its header in a split websocket-echo template", () => {
     // The template's own /echo handler used the single-file PushLog/NowMs helpers
     // in both layouts; in split layout those names are private to echo_log.cpp,
@@ -1277,5 +1249,49 @@ describe("split module layout", () => {
     const manifest = JSON.parse(fileAt(omitted, "uvp.json")) as Record<string, unknown>;
     expect(manifest["module_layout"]).toBeUndefined();
     expect(manifest["module_files"]).toBeUndefined();
+  });
+});
+
+describe("composable module rendering", () => {
+  it("renders the WebSocket probe module's include and route", () => {
+    const source =
+      renderTemplate("hello-http", {
+        name: "svc",
+        port: 8080,
+        features: ["ws-client"],
+        modules: ["ws-probe"],
+      }).find((file) => file.path === "src/main.cpp")?.content ?? "";
+    expect(source).toContain("#include <webapp/uvcpp_web_ws_client.h>");
+    expect(source).toContain('app.get("/ws-probe"');
+    expect(source).toContain("uvcpp_web_ws_client client;");
+    expect(source).toContain("UVP_WS_URL");
+  });
+
+  it("renders the outbound HTTP client module's include, parser, and route", () => {
+    const source =
+      renderTemplate("hello-http", {
+        name: "svc",
+        port: 8080,
+        features: ["http-client"],
+        modules: ["http-fetch"],
+      }).find((file) => file.path === "src/main.cpp")?.content ?? "";
+    expect(source).toContain("#include <web/uvcpp_http_client.h>");
+    expect(source).toContain('app.get("/fetch"');
+    expect(source).toContain("uvcpp_http_client client;");
+    expect(source).toContain("UVP_FETCH_URL");
+  });
+
+  it("renders the Redis cache module's include and routes", () => {
+    const source =
+      renderTemplate("hello-http", {
+        name: "svc",
+        port: 8080,
+        features: ["redis"],
+        modules: ["redis-cache"],
+      }).find((file) => file.path === "src/main.cpp")?.content ?? "";
+    expect(source).toContain("#include <redis/uvcpp_redis.h>");
+    expect(source).toContain('app.get("/cache/:key"');
+    expect(source).toContain('app.post("/cache/:key"');
+    expect(source).toContain("EnsureRedisCache(app);");
   });
 });

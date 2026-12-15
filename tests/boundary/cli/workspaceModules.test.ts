@@ -349,6 +349,62 @@ describe("uvp init http-fetch module", () => {
   });
 });
 
+describe("uvp init ws-probe module", () => {
+  it("writes a WebSocket client probe in its own translation unit", async () => {
+    const root = await temporaryRoot();
+    const result = await run([
+      "init",
+      root,
+      "--name",
+      "svc",
+      "--template",
+      "hello-http",
+      "--features",
+      "ws-client",
+      "--modules",
+      "ws-probe",
+      "--module-layout",
+      "split",
+      "--json",
+    ]);
+    expect(result.code, result.stderr).toBe(0);
+    const output = json(result);
+    expectContractOutput(output);
+    expect(output["module_files"]).toEqual({
+      "ws-probe": {
+        source: "src/modules/ws_probe.cpp",
+        header: "src/modules/ws_probe.h",
+      },
+    });
+    const module = await readFile(path.join(root, "src", "modules", "ws_probe.cpp"), "utf8");
+    expect(module).toContain("#include <webapp/uvcpp_web_ws_client.h>");
+    expect(module).toContain('app.get("/ws-probe"');
+    expect(module).toContain("UVP_WS_URL");
+    const main = await readFile(path.join(root, "src", "main.cpp"), "utf8");
+    expect(main).toContain("uvp_install_ws_probe(app);");
+    expect(main).not.toContain('app.get("/ws-probe"');
+  });
+
+  it("refuses the WebSocket probe without its feature", async () => {
+    const root = await temporaryRoot();
+    const result = await run([
+      "init",
+      root,
+      "--name",
+      "svc",
+      "--template",
+      "hello-http",
+      "--modules",
+      "ws-probe",
+      "--json",
+    ]);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain("ws-probe");
+    expect(result.stderr).toContain("ws-client");
+    expect(existsSync(path.join(root, "src"))).toBe(false);
+  });
+});
+
 describe("uvp init module layout for a stored package", () => {
   const packageAt = async (root: string): Promise<string> => {
     const dir = path.join(root, "package");

@@ -332,6 +332,13 @@ export const FEATURE_REQUIREMENTS: Record<UvpFeature, UvpFeatureRequirement> = {
     configSymbols: ["UVCPP_WEB_ENABLE", "UVCPP_WEB_CLIENT_ENABLE"],
     header: "web/uvcpp_http_client.h",
   },
+  "ws-client": {
+    // The framework client lives in webapp, and the protocol client it wraps
+    // lives behind the web WebSocket sub-switch. All three layers must be on.
+    cmakeOptions: ["UVCPP_BUILD_WEB", "UVCPP_WEB_WS", "UVCPP_BUILD_WEBAPP"],
+    configSymbols: ["UVCPP_WEB_ENABLE", "UVCPP_WEB_WS_ENABLE", "UVCPP_WEBAPP_ENABLE"],
+    header: "webapp/uvcpp_web_ws_client.h",
+  },
 };
 
 /** A feature the installed libuvcpp build does not provide. */

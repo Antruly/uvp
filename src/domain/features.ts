@@ -26,6 +26,8 @@ export const UVP_FEATURES = [
   "websocket",
   /** The outbound HTTP/1.1 client. */
   "http-client",
+  /** The outbound WebSocket client. */
+  "ws-client",
   /** SOAP 1.1/1.2 endpoints. */
   "soap",
   /** The database module. */
