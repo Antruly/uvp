@@ -736,6 +736,12 @@ const MODULE_INCLUDES: Readonly<Record<UvpModule, readonly string[]>> = {
   ],
   "websocket-echo": ["#include <web/uvcpp_ws_connection.h>"],
   "static-console": [],
+  "redis-cache": [
+    "#include <redis/uvcpp_redis.h>",
+    "#include <cstdlib>",
+    "#include <iostream>",
+    "#include <memory>",
+  ],
 };
 
 /**
@@ -809,6 +815,7 @@ const MODULE_HEADER_EXPORTS: Readonly<Record<UvpModule, readonly string[]>> = {
   ],
   "websocket-echo": [],
   "static-console": [],
+  "redis-cache": [],
 };
 
 /**
@@ -878,6 +885,8 @@ const splitModuleState = (input: TemplateInput, module: UvpModule): string => {
       case "static-console":
       case "websocket-echo":
         return "";
+      case "redis-cache":
+        return REDIS_DECLARATIONS;
       case "echo-log":
         return ECHO_LOG_DECLARATIONS;
       case "evidence-log":
@@ -911,6 +920,7 @@ const splitModuleExports = (input: TemplateInput, module: UvpModule): string => 
     case "health":
     case "static-console":
     case "websocket-echo":
+    case "redis-cache":
       return "";
   }
 };
@@ -1277,6 +1287,7 @@ const moduleNamespaceBlock = (input: TemplateInput): string => {
     : "";
   const body = [
     ...(modules.includes("echo-log") ? [ECHO_LOG_DECLARATIONS] : []),
+    ...(modules.includes("redis-cache") ? [REDIS_DECLARATIONS] : []),
     ...(evidence === "" ? [] : [evidence]),
   ].join("");
   return body === "" ? "" : `\nnamespace {\n${body}\n}  // namespace\n`;
@@ -1445,6 +1456,118 @@ const staticConsoleRoute = `
 `;
 
 /**
+ * The Redis cache module's state and lazy connection.
+ *
+ * The client is owned by the module, not by a route handler. It is created on
+ * the app's loop before the first request, and `EnsureRedis` is deliberately
+ * idempotent: the single-file layout calls it from the route block, the split
+ * layout calls it from the module's install function, and both must be safe if
+ * one of them runs first.
+ *
+ * `is_connected()` is the only readiness answer this module has. A route that
+ * arrives before the asynchronous connect completes gets 503 rather than a
+ * claim that the key is absent, which is the distinction a cache client needs.
+ */
+const REDIS_DECLARATIONS = `
+std::unique_ptr<uvcpp_redis_client> g_redis_cache;
+
+bool EnsureRedisCache(uvcpp_web_app& app) {
+  if (!g_redis_cache) {
+    g_redis_cache.reset(new uvcpp_redis_client(app.loop()));
+    const char* env = std::getenv("UVP_REDIS_URL");
+    const std::string url = (env != nullptr && env[0] != '\\0')
+                                ? std::string(env)
+                                : std::string("redis://127.0.0.1:6379/0");
+    g_redis_cache->connect(url, [](int status) {
+      if (status != 0) {
+        std::cerr << "redis connect failed: " << status << "\\n";
+      }
+    });
+  }
+  return g_redis_cache->is_connected();
+}
+`;
+
+const redisCacheRoute = `
+  EnsureRedisCache(app);
+
+  app.get("/cache/:key",
+          [&app](uvcpp_web_request& req, uvcpp_web_response& resp, uvcpp_web_next next) {
+            const std::string* key = req.param("key");
+            if (key == nullptr) {
+              resp.status(400).json_str(R"({"error":"missing key"})");
+              resp.end();
+              return;
+            }
+            if (!EnsureRedisCache(app)) {
+              resp.status(503).json_str(R"({"error":"redis not connected"})");
+              resp.end();
+              return;
+            }
+            uvcpp_web_response* rp = &resp;
+            const std::string cache_key = *key;
+            const int dispatched =
+                g_redis_cache->command({"GET", cache_key},
+                                       [rp, next](int status, const uvcpp_redis_value& value) {
+                                         if (status != 0) {
+                                           rp->status(502).json_str(
+                                               R"({"error":"redis command failed"})");
+                                         } else if (value.is_null()) {
+                                           rp->status(404).json_str(R"({"error":"not found"})");
+                                         } else {
+                                           rp->status(200).body(value.as_string(),
+                                                                "text/plain; charset=utf-8");
+                                         }
+                                         rp->end();
+                                         next();
+                                       });
+            if (dispatched != 0) {
+              resp.status(503).json_str(R"({"error":"redis not accepting commands"})");
+              resp.end();
+            }
+          });
+
+  app.post("/cache/:key",
+           [&app](uvcpp_web_request& req, uvcpp_web_response& resp, uvcpp_web_next next) {
+             const std::string* key = req.param("key");
+             if (key == nullptr) {
+               resp.status(400).json_str(R"({"error":"missing key"})");
+               resp.end();
+               return;
+             }
+             if (!EnsureRedisCache(app)) {
+               resp.status(503).json_str(R"({"error":"redis not connected"})");
+               resp.end();
+               return;
+             }
+             const std::string value = req.body_str();
+             if (value.empty()) {
+               resp.status(400).json_str(R"({"error":"empty body"})");
+               resp.end();
+               return;
+             }
+             uvcpp_web_response* rp = &resp;
+             const std::string cache_key = *key;
+             const int dispatched =
+                 g_redis_cache->command({"SET", cache_key, value},
+                                        [rp, next](int status, const uvcpp_redis_value& reply) {
+                                          if (status != 0 || reply.is_error()) {
+                                            rp->status(502).json_str(
+                                                R"({"error":"redis command failed"})");
+                                          } else {
+                                            rp->status(201).json_str(R"({"stored":true})");
+                                          }
+                                          rp->end();
+                                          next();
+                                        });
+             if (dispatched != 0) {
+               resp.status(503).json_str(R"({"error":"redis not accepting commands"})");
+               resp.end();
+             }
+           });
+`;
+
+/**
  * The document root a frontend app needs, or nothing.
  *
  * `uvp build` never runs Node, so a freshly generated workspace has no
@@ -1510,6 +1633,7 @@ const MODULE_ROUTES: Readonly<Record<UvpModule, (input: TemplateInput) => string
   "evidence-log": evidenceLogRoute,
   "websocket-echo": websocketEchoRoute,
   "static-console": () => staticConsoleRoute,
+  "redis-cache": () => redisCacheRoute,
 };
 
 /** The route registrations a selection adds to a template, in canonical order. */
@@ -2426,6 +2550,34 @@ that the size is fixed for the life of the process.
 };
 
 /**
+ * The section a Redis workspace's README needs.
+ *
+ * The connection string is a deployment fact, and the two routes are what a
+ * caller can actually ask for. The service is deliberately lazy: it starts even
+ * when Redis is down, answers `/healthz`, and returns 503 from cache routes
+ * until the asynchronous connection succeeds.
+ */
+const redisReadme = (input: TemplateInput): string => {
+  if (!input.features.includes("redis")) return "";
+  return `
+## Redis
+
+The \`redis-cache\` module stores a value at \`/cache/:key\` and reads it back.
+The connection string comes from \`UVP_REDIS_URL\`:
+
+\`\`\`bash
+UVP_REDIS_URL=redis://127.0.0.1:6379/0 ./build/${input.name}
+\`\`\`
+
+With it unset the service opens \`redis://127.0.0.1:6379/0\`. The Redis client is
+asynchronous: a cache request that arrives before the connection completes
+returns \`503\`, and the service keeps running while Redis is unavailable.
+\`GET /cache/:key\` returns the value as \`text/plain\`, \`404\` for a missing key,
+and \`POST /cache/:key\` stores the request body and returns \`201\`.
+`;
+};
+
+/**
  * The section an HTTP/3 workspace's README needs and the others must not carry.
  *
  * Two things about this service are not visible from the source in the way they
@@ -2571,7 +2723,7 @@ binary's location:
 \`\`\`
 
 ${portNote(template, input)}
-${tlsReadme(input)}${databaseReadme(input)}${template === "http3-service" ? http3Readme(input) : ""}${frontendReadme(template, input)}
+${tlsReadme(input)}${databaseReadme(input)}${redisReadme(input)}${template === "http3-service" ? http3Readme(input) : ""}${frontendReadme(template, input)}
 ## Verify
 
 \`\`\`bash

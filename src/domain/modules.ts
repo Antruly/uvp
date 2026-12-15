@@ -24,6 +24,7 @@ export const UVP_MODULES = [
   "evidence-log",
   "websocket-echo",
   "static-console",
+  "redis-cache",
 ] as const;
 
 export type UvpModule = (typeof UVP_MODULES)[number];
@@ -157,6 +158,18 @@ export const UVP_MODULE_DEFINITIONS: Readonly<Record<UvpModule, UvpModuleDefinit
       defaultPath: "src/modules/static_console.cpp",
       install: "uvp_install_static_console",
       phase: "after-routes",
+    },
+  },
+  "redis-cache": {
+    description: "a Redis-backed GET/POST /cache/:key route (requires --features redis)",
+    requiresFeatures: ["redis"],
+    requiresModules: [],
+    routes: ["GET /cache/:key", "POST /cache/:key"],
+    assets: [],
+    source: {
+      defaultPath: "src/modules/redis_cache.cpp",
+      install: "uvp_install_redis_cache",
+      phase: "routes",
     },
   },
 };

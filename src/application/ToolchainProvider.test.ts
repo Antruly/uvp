@@ -21,6 +21,7 @@ const CONFIG_DECIDED: readonly (readonly [UvpFeature, readonly string[]])[] = [
   ["websocket", ["UVCPP_WEB_ENABLE", "UVCPP_WEBAPP_ENABLE"]],
   ["soap", ["UVCPP_WEB_ENABLE", "UVCPP_WEBAPP_ENABLE"]],
   ["db", ["UVCPP_DB_ENABLE"]],
+  ["redis", ["UVCPP_REDIS_ENABLE"]],
 ];
 
 const probeAnswering =
@@ -43,6 +44,14 @@ describe("FEATURE_REQUIREMENTS", () => {
       expect(header.startsWith("/"), feature).toBe(false);
       expect(header.startsWith(".."), feature).toBe(false);
     }
+  });
+
+  it("gates Redis on the switch libuvcpp actually builds it with", () => {
+    expect(FEATURE_REQUIREMENTS.redis).toEqual({
+      cmakeOptions: ["UVCPP_ENABLE_REDIS"],
+      configSymbols: ["UVCPP_REDIS_ENABLE"],
+      header: "redis/uvcpp_redis.h",
+    });
   });
 
   it("gates the WebSocket server on both the web and webapp layers", () => {

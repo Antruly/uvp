@@ -106,7 +106,8 @@ export const workspaceCreateContract = defineTool({
             "the installed libuvcpp build, not assumed: a feature the build lacks is reported " +
             "before compiling. `db` also changes what the generated service keeps, on the one " +
             "template that keeps anything: `rest-api` is written with libuvcpp's connection pool in " +
-            "place of its in-memory map, and the other templates carry it as a build requirement only.",
+            "place of its in-memory map, and the other templates carry it as a build requirement only. " +
+            "`redis` adds the Redis client; the `redis-cache` module is the only code that reads it.",
         ),
       port: z.number().int().min(1).max(65535).default(8080),
       modules: z
@@ -116,9 +117,9 @@ export const workspaceCreateContract = defineTool({
           "Application modules to compose into the generated service. Absent means the template's " +
             "own default: `websocket-test` composes `health`, `echo-log`, `websocket-echo` and " +
             "`static-console`, and every other template none; `evidence-log` is opt-in everywhere. " +
-            "`websocket-echo` needs the `websocket` feature, and `static-console` composes " +
-            "`websocket-echo` and `echo-log`. A module whose exact route the template already " +
-            "serves is refused, as is any module on `http3-service`.",
+            "`websocket-echo` needs the `websocket` feature, `redis-cache` needs `redis`, and " +
+            "`static-console` composes `websocket-echo` and `echo-log`. A module whose exact route " +
+            "the template already serves is refused, as is any module on `http3-service`.",
         ),
       module_layout: z
         .enum(UVP_MODULE_LAYOUTS)

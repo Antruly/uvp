@@ -93,6 +93,14 @@ describe("feature requirements", () => {
     expect(moduleFeatureProblem(["websocket-echo"], ["websocket"])).toBeUndefined();
   });
 
+  it("refuses the Redis cache without the redis feature, and accepts it with it", () => {
+    const problem = moduleFeatureProblem(["redis-cache"], []);
+    expect(problem).toContain("redis-cache");
+    expect(problem).toContain("redis feature");
+    expect(problem).toContain("--features redis");
+    expect(moduleFeatureProblem(["redis-cache"], ["redis"])).toBeUndefined();
+  });
+
   it("names every feature more than one module needs, once", () => {
     const problem = moduleFeatureProblem(["websocket-echo", "echo-log"], []);
     expect(problem?.match(/websocket/gu)?.length).toBeGreaterThan(0);

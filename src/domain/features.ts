@@ -28,6 +28,8 @@ export const UVP_FEATURES = [
   "soap",
   /** The database module. */
   "db",
+  /** The Redis client module. */
+  "redis",
 ] as const;
 
 export type UvpFeature = (typeof UVP_FEATURES)[number];

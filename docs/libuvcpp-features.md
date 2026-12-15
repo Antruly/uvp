@@ -63,6 +63,7 @@ truth. This table is generated from it.
 | `websocket` | `UVCPP_BUILD_WEB`, `UVCPP_BUILD_WEBAPP`                      | `UVCPP_WEB_ENABLE`, `UVCPP_WEBAPP_ENABLE`                     | `web/uvcpp_ws_server.h`   |
 | `soap`      | `UVCPP_BUILD_WEB`, `UVCPP_BUILD_WEBAPP`                      | `UVCPP_WEB_ENABLE`, `UVCPP_WEBAPP_ENABLE`                     | `webapp/uvcpp_web_app.h`  |
 | `db`        | `UVCPP_ENABLE_DB`                                            | `UVCPP_DB_ENABLE`                                             | `db`                      |
+| `redis`     | `UVCPP_ENABLE_REDIS`                                         | `UVCPP_REDIS_ENABLE`                                          | `redis/uvcpp_redis.h`     |
 | `grpc`      | _(none)_                                                     | _(none)_                                                      | `grpc`                    |
 
 ### The macros are always defined

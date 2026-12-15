@@ -217,6 +217,81 @@ describe("uvp init module layout", () => {
   });
 });
 
+describe("uvp init redis cache module", () => {
+  it("writes the redis cache module in its own translation unit and wires its feature", async () => {
+    const root = await temporaryRoot();
+    const result = await run([
+      "init",
+      root,
+      "--name",
+      "svc",
+      "--template",
+      "hello-http",
+      "--features",
+      "redis",
+      "--modules",
+      "redis-cache",
+      "--module-layout",
+      "split",
+      "--json",
+    ]);
+    expect(result.code, result.stderr).toBe(0);
+    const output = json(result);
+    expectContractOutput(output);
+    expect(output["module_files"]).toEqual({
+      "redis-cache": {
+        source: "src/modules/redis_cache.cpp",
+        header: "src/modules/redis_cache.h",
+      },
+    });
+    const module = await readFile(path.join(root, "src", "modules", "redis_cache.cpp"), "utf8");
+    expect(module).toContain('app.get("/cache/:key"');
+    expect(module).toContain('app.post("/cache/:key"');
+    expect(module).toContain("uvcpp_redis_client");
+    const main = await readFile(path.join(root, "src", "main.cpp"), "utf8");
+    expect(main).toContain("uvp_install_redis_cache(app);");
+    expect(main).not.toContain('app.get("/cache/:key"');
+  });
+
+  it("refuses the redis cache module when its feature was not requested", async () => {
+    const root = await temporaryRoot();
+    const result = await run([
+      "init",
+      root,
+      "--name",
+      "svc",
+      "--template",
+      "hello-http",
+      "--modules",
+      "redis-cache",
+      "--json",
+    ]);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain("redis");
+    expect(result.stderr).toContain("--features websocket,redis");
+    expect(existsSync(path.join(root, "src"))).toBe(false);
+  });
+
+  it("refuses the redis cache module when its feature was not requested", async () => {
+    const root = await temporaryRoot();
+    const result = await run([
+      "init",
+      root,
+      "--name",
+      "svc",
+      "--template",
+      "hello-http",
+      "--modules",
+      "redis-cache",
+      "--json",
+    ]);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain("redis");
+    expect(result.stderr).toContain("--features websocket,redis");
+    expect(existsSync(path.join(root, "src"))).toBe(false);
+  });
+});
+
 describe("uvp init module layout for a stored package", () => {
   const packageAt = async (root: string): Promise<string> => {
     const dir = path.join(root, "package");
