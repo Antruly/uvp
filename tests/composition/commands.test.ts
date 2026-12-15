@@ -154,6 +154,7 @@ describe("the command registry", () => {
       "uvp mcp",
       "uvp setup",
       "uvp template contract",
+      "uvp template pack",
       "uvp template registry",
     ]);
   });
