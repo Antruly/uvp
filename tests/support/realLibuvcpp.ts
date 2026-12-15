@@ -283,6 +283,7 @@ export const createWorkspace = async (
   port: number,
   features: readonly string[] = [],
   modules?: readonly string[],
+  layout?: "single" | "split",
 ): Promise<Workspace> => {
   const root = join(scratch(), `${template}-${String((made += 1))}`);
   const init = await runCli([
@@ -302,6 +303,7 @@ export const createWorkspace = async (
     // empty one: `--modules ""` is an explicit "none", which the command
     // preserves on purpose.
     ...(modules === undefined ? [] : ["--modules", modules.join(",")]),
+    ...(layout === undefined ? [] : ["--module-layout", layout]),
     "--json",
   ]);
   if (init.exit !== 0) {
