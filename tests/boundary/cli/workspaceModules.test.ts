@@ -459,6 +459,59 @@ describe("uvp init socks5 proxy module", () => {
   });
 });
 
+describe("uvp init raw net echo modules", () => {
+  it("writes TCP and UDP echo listeners in their own translation units", async () => {
+    const root = await temporaryRoot();
+    const result = await run([
+      "init",
+      root,
+      "--name",
+      "svc",
+      "--template",
+      "hello-http",
+      "--features",
+      "tcp,udp",
+      "--modules",
+      "tcp-echo,udp-echo",
+      "--module-layout",
+      "split",
+      "--json",
+    ]);
+    expect(result.code, result.stderr).toBe(0);
+    const output = json(result);
+    expectContractOutput(output);
+    expect(output["module_files"]).toEqual({
+      "tcp-echo": { source: "src/modules/tcp_echo.cpp", header: "src/modules/tcp_echo.h" },
+      "udp-echo": { source: "src/modules/udp_echo.cpp", header: "src/modules/udp_echo.h" },
+    });
+    const tcp = await readFile(path.join(root, "src", "modules", "tcp_echo.cpp"), "utf8");
+    expect(tcp).toContain("#include <net/uvcpp_tcp_server.h>");
+    expect(tcp).toContain("UVP_TCP_ECHO_PORT");
+    expect(tcp).toContain('bind("127.0.0.1"');
+    const udp = await readFile(path.join(root, "src", "modules", "udp_echo.cpp"), "utf8");
+    expect(udp).toContain("#include <net/uvcpp_udp_server.h>");
+    expect(udp).toContain("UVP_UDP_ECHO_PORT");
+  });
+
+  it("refuses the echo modules without their features", async () => {
+    const root = await temporaryRoot();
+    const result = await run([
+      "init",
+      root,
+      "--name",
+      "svc",
+      "--template",
+      "hello-http",
+      "--modules",
+      "tcp-echo,udp-echo",
+      "--json",
+    ]);
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain("tcp-echo");
+    expect(result.stderr).toContain("tcp and udp features");
+  });
+});
+
 describe("uvp init module layout for a stored package", () => {
   const packageAt = async (root: string): Promise<string> => {
     const dir = path.join(root, "package");

@@ -486,16 +486,20 @@ describe("requesting a feature a web-app template has no code for", () => {
     // feature whose requirements entry is missing renders no guard at all, which
     // is a request that silently does nothing.
     //
-    // `grpc` and `socks5` legitimately render none. libuvcpp has no gRPC
-    // switch or config symbol; its evidence is header existence. The SOCKS5
-    // server header is also not implied by `UVCPP_NET_ENABLE`: 1.7.0 reports
-    // the net module on without shipping the header, so its detection is the
-    // header probe too, and a preprocessor guard would test the wrong fact.
-    const withGuard = UVP_FEATURES.filter((feature) => feature !== "grpc" && feature !== "socks5");
-    const withoutGuard = UVP_FEATURES.filter(
-      (feature) => feature === "grpc" || feature === "socks5",
+    // These features legitimately render none. libuvcpp has no gRPC switch or
+    // config symbol. The SOCKS5/TCP/UDP server headers are also not implied by
+    // `UVCPP_NET_ENABLE`: 1.7.0 reports net on without shipping them, so their
+    // detection is the header probe and a preprocessor guard would test the
+    // wrong fact.
+    const withGuard = UVP_FEATURES.filter(
+      (feature) =>
+        feature !== "grpc" && feature !== "socks5" && feature !== "tcp" && feature !== "udp",
     );
-    expect(withoutGuard).toEqual(["grpc", "socks5"]);
+    const withoutGuard = UVP_FEATURES.filter(
+      (feature) =>
+        feature === "grpc" || feature === "socks5" || feature === "tcp" || feature === "udp",
+    );
+    expect(withoutGuard).toEqual(["grpc", "socks5", "tcp", "udp"]);
 
     for (const feature of withGuard) {
       const source = render("hello-http", [feature]);
@@ -1254,6 +1258,20 @@ describe("split module layout", () => {
 });
 
 describe("composable module rendering", () => {
+  it("renders the TCP and UDP echo modules' includes and start calls", () => {
+    const source =
+      renderTemplate("hello-http", {
+        name: "svc",
+        port: 8080,
+        features: ["tcp", "udp"],
+        modules: ["tcp-echo", "udp-echo"],
+      }).find((file) => file.path === "src/main.cpp")?.content ?? "";
+    expect(source).toContain("#include <net/uvcpp_tcp_server.h>");
+    expect(source).toContain("#include <net/uvcpp_udp_server.h>");
+    expect(source).toContain("uvp_start_tcp_echo();");
+    expect(source).toContain("uvp_start_udp_echo();");
+  });
+
   it("renders the SOCKS5 proxy module's include and start call", () => {
     const source =
       renderTemplate("hello-http", {

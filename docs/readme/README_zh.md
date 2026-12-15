@@ -167,7 +167,7 @@ libuvcpp —— 于是失败变成一行可读的错误，而不是 libuvcpp 自
 模板：`hello-http`、`rest-api`、`websocket-echo`、`websocket-test`、`soap-service`、
 `static-files`、`http3-service`。
 
-特性：`tls`、`http2`、`http3`、`grpc`、`websocket`、`http-client`、`ws-client`、`socks5`、`soap`、`db`、`redis`。
+特性：`tls`、`http2`、`http3`、`grpc`、`websocket`、`http-client`、`ws-client`、`socks5`、`tcp`、`udp`、`soap`、`db`、`redis`。
 每一项都对应真实存在的 libuvcpp CMake 开关和配置宏；这份映射有完整文档，
 包括 libuvcpp 没有对应开关的那一项。
 
@@ -192,6 +192,10 @@ JSON 两者完全一致。在别的模板上声明 `db` 和其它特性一样，
 
 `socks5` 会启用 SOCKS5 服务端。`socks5-proxy` 模块在 `UVP_SOCKS5_PORT`（默认 `1080`）
 上启动仅限回环地址的监听，开启 CONNECT、关闭 BIND/UDP；它没有认证，不能暴露到网络。
+
+`tcp`、`udp` 会启用原生回显监听。`tcp-echo` 监听 `UVP_TCP_ECHO_PORT`（默认 `7000`）
+并把读到的字节回写；`udp-echo` 监听 `UVP_UDP_ECHO_PORT`（默认 `7001`）并把每个数据报
+回给发送方。两者都绑定 `127.0.0.1`。
 
 ## 模板仓库
 

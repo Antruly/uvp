@@ -93,6 +93,13 @@ describe("feature requirements", () => {
     expect(moduleFeatureProblem(["websocket-echo"], ["websocket"])).toBeUndefined();
   });
 
+  it("refuses the TCP and UDP echo modules without their features", () => {
+    expect(moduleFeatureProblem(["tcp-echo"], [])).toContain("tcp feature");
+    expect(moduleFeatureProblem(["udp-echo"], [])).toContain("udp feature");
+    expect(moduleFeatureProblem(["tcp-echo"], ["tcp"])).toBeUndefined();
+    expect(moduleFeatureProblem(["udp-echo"], ["udp"])).toBeUndefined();
+  });
+
   it("refuses the SOCKS5 proxy without the socks5 feature", () => {
     const problem = moduleFeatureProblem(["socks5-proxy"], []);
     expect(problem).toContain("socks5-proxy");

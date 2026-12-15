@@ -756,6 +756,18 @@ const MODULE_INCLUDES: Readonly<Record<UvpModule, readonly string[]>> = {
     "#include <iostream>",
     "#include <thread>",
   ],
+  "tcp-echo": [
+    "#include <net/uvcpp_tcp_server.h>",
+    "#include <cstdlib>",
+    "#include <iostream>",
+    "#include <thread>",
+  ],
+  "udp-echo": [
+    "#include <net/uvcpp_udp_server.h>",
+    "#include <cstdlib>",
+    "#include <iostream>",
+    "#include <thread>",
+  ],
 };
 
 /**
@@ -833,6 +845,8 @@ const MODULE_HEADER_EXPORTS: Readonly<Record<UvpModule, readonly string[]>> = {
   "http-fetch": [],
   "ws-probe": [],
   "socks5-proxy": [],
+  "tcp-echo": [],
+  "udp-echo": [],
 };
 
 /**
@@ -910,6 +924,10 @@ const splitModuleState = (input: TemplateInput, module: UvpModule): string => {
         return "";
       case "socks5-proxy":
         return SOCKS5_PROXY_DECLARATIONS;
+      case "tcp-echo":
+        return TCP_ECHO_DECLARATIONS;
+      case "udp-echo":
+        return UDP_ECHO_DECLARATIONS;
       case "echo-log":
         return ECHO_LOG_DECLARATIONS;
       case "evidence-log":
@@ -947,6 +965,8 @@ const splitModuleExports = (input: TemplateInput, module: UvpModule): string => 
     case "http-fetch":
     case "ws-probe":
     case "socks5-proxy":
+    case "tcp-echo":
+    case "udp-echo":
       return "";
   }
 };
@@ -1316,6 +1336,8 @@ const moduleNamespaceBlock = (input: TemplateInput): string => {
     ...(modules.includes("redis-cache") ? [REDIS_DECLARATIONS] : []),
     ...(modules.includes("http-fetch") ? [HTTP_FETCH_DECLARATIONS] : []),
     ...(modules.includes("socks5-proxy") ? [SOCKS5_PROXY_DECLARATIONS] : []),
+    ...(modules.includes("tcp-echo") ? [TCP_ECHO_DECLARATIONS] : []),
+    ...(modules.includes("udp-echo") ? [UDP_ECHO_DECLARATIONS] : []),
     ...(evidence === "" ? [] : [evidence]),
   ].join("");
   return body === "" ? "" : `\nnamespace {\n${body}\n}  // namespace\n`;
@@ -1647,6 +1669,91 @@ const socks5ProxyRoute = `
   uvp_start_socks5_proxy();
 `;
 
+const TCP_ECHO_DECLARATIONS = `
+void uvp_start_tcp_echo() {
+  static bool started = false;
+  if (started) return;
+  started = true;
+
+  const char* env = std::getenv("UVP_TCP_ECHO_PORT");
+  const int port = (env == nullptr || env[0] == '\\0') ? 7000 : std::atoi(env);
+  if (port <= 0 || port > 65535) {
+    std::cerr << "UVP_TCP_ECHO_PORT is not a valid TCP port\\n";
+    return;
+  }
+
+  std::thread([port]() {
+    uvcpp_tcp_server* server = new uvcpp_tcp_server();
+    server->set_read_callback([](uvcpp_tcp_client& client, const net_read_result& read) {
+      if (read.is_data()) {
+        client.write(read.data, read.size, [](int) {});
+      }
+    });
+    if (server->bind("127.0.0.1", port) != 0) {
+      std::cerr << "tcp-echo: bind 127.0.0.1:" << port << " failed\\n";
+      delete server;
+      return;
+    }
+    if (server->listen([](uvcpp_tcp_client*) {}) != 0) {
+      std::cerr << "tcp-echo: listen failed\\n";
+      server->stop();
+      delete server;
+      return;
+    }
+    std::cerr << "tcp-echo: listening on 127.0.0.1:" << port << "\\n";
+    server->run(UV_RUN_DEFAULT);
+    delete server;
+  }).detach();
+}
+`;
+
+const tcpEchoRoute = `
+  (void)app;
+  uvp_start_tcp_echo();
+`;
+
+const UDP_ECHO_DECLARATIONS = `
+void uvp_start_udp_echo() {
+  static bool started = false;
+  if (started) return;
+  started = true;
+
+  const char* env = std::getenv("UVP_UDP_ECHO_PORT");
+  const int port = (env == nullptr || env[0] == '\\0') ? 7001 : std::atoi(env);
+  if (port <= 0 || port > 65535) {
+    std::cerr << "UVP_UDP_ECHO_PORT is not a valid UDP port\\n";
+    return;
+  }
+
+  std::thread([port]() {
+    uvcpp_udp_server* server = new uvcpp_udp_server();
+    if (server->bind("127.0.0.1", port) != 0) {
+      std::cerr << "udp-echo: bind 127.0.0.1:" << port << " failed\\n";
+      delete server;
+      return;
+    }
+    if (server->recv_start([server](uvcpp_buf* buf, const char* ip, int sender_port) {
+          if (buf != nullptr && ip != nullptr) {
+            server->send(ip, sender_port, buf->get_data(), buf->size());
+          }
+        }) != 0) {
+      std::cerr << "udp-echo: recv_start failed\\n";
+      server->stop();
+      delete server;
+      return;
+    }
+    std::cerr << "udp-echo: listening on 127.0.0.1:" << port << "\\n";
+    server->run(UV_RUN_DEFAULT);
+    delete server;
+  }).detach();
+}
+`;
+
+const udpEchoRoute = `
+  (void)app;
+  uvp_start_udp_echo();
+`;
+
 const staticConsoleRoute = `
   // Run from the project root: a relative document root is resolved there.
   app.serve_static("/", "./public");
@@ -1834,6 +1941,8 @@ const MODULE_ROUTES: Readonly<Record<UvpModule, (input: TemplateInput) => string
   "http-fetch": () => httpFetchRoute,
   "ws-probe": () => wsProbeRoute,
   "socks5-proxy": () => socks5ProxyRoute,
+  "tcp-echo": () => tcpEchoRoute,
+  "udp-echo": () => udpEchoRoute,
 };
 
 /** The route registrations a selection adds to a template, in canonical order. */
@@ -2860,6 +2969,38 @@ an open relay.
 };
 
 /**
+ * The section a workspace with raw TCP/UDP echo modules needs.
+ */
+const netEchoReadme = (input: TemplateInput): string => {
+  const sections: string[] = [];
+  if (input.features.includes("tcp")) {
+    sections.push(`
+## TCP echo
+
+The \`tcp-echo\` module starts a loopback TCP listener on \`UVP_TCP_ECHO_PORT\`
+(default \`7000\`). Every byte read is written back to the same client:
+
+\`\`\`bash
+UVP_TCP_ECHO_PORT=7000 ./build/${input.name}
+\`\`\`
+`);
+  }
+  if (input.features.includes("udp")) {
+    sections.push(`
+## UDP echo
+
+The \`udp-echo\` module starts a loopback UDP listener on \`UVP_UDP_ECHO_PORT\`
+(default \`7001\`). Every datagram is sent back to its sender:
+
+\`\`\`bash
+UVP_UDP_ECHO_PORT=7001 ./build/${input.name}
+\`\`\`
+`);
+  }
+  return sections.join("");
+};
+
+/**
  * The section an HTTP/3 workspace's README needs and the others must not carry.
  *
  * Two things about this service are not visible from the source in the way they
@@ -3005,7 +3146,7 @@ binary's location:
 \`\`\`
 
 ${portNote(template, input)}
-${tlsReadme(input)}${databaseReadme(input)}${redisReadme(input)}${httpClientReadme(input)}${wsClientReadme(input)}${socks5Readme(input)}${template === "http3-service" ? http3Readme(input) : ""}${frontendReadme(template, input)}
+${tlsReadme(input)}${databaseReadme(input)}${redisReadme(input)}${httpClientReadme(input)}${wsClientReadme(input)}${socks5Readme(input)}${netEchoReadme(input)}${template === "http3-service" ? http3Readme(input) : ""}${frontendReadme(template, input)}
 ## Verify
 
 \`\`\`bash
