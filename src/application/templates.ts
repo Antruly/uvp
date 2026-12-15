@@ -750,6 +750,12 @@ const MODULE_INCLUDES: Readonly<Record<UvpModule, readonly string[]>> = {
     "#include <string>",
     "#include <thread>",
   ],
+  "socks5-proxy": [
+    "#include <net/uvcpp_socks5_server.h>",
+    "#include <cstdlib>",
+    "#include <iostream>",
+    "#include <thread>",
+  ],
 };
 
 /**
@@ -826,6 +832,7 @@ const MODULE_HEADER_EXPORTS: Readonly<Record<UvpModule, readonly string[]>> = {
   "redis-cache": [],
   "http-fetch": [],
   "ws-probe": [],
+  "socks5-proxy": [],
 };
 
 /**
@@ -901,6 +908,8 @@ const splitModuleState = (input: TemplateInput, module: UvpModule): string => {
         return HTTP_FETCH_DECLARATIONS;
       case "ws-probe":
         return "";
+      case "socks5-proxy":
+        return SOCKS5_PROXY_DECLARATIONS;
       case "echo-log":
         return ECHO_LOG_DECLARATIONS;
       case "evidence-log":
@@ -937,6 +946,7 @@ const splitModuleExports = (input: TemplateInput, module: UvpModule): string => 
     case "redis-cache":
     case "http-fetch":
     case "ws-probe":
+    case "socks5-proxy":
       return "";
   }
 };
@@ -1305,6 +1315,7 @@ const moduleNamespaceBlock = (input: TemplateInput): string => {
     ...(modules.includes("echo-log") ? [ECHO_LOG_DECLARATIONS] : []),
     ...(modules.includes("redis-cache") ? [REDIS_DECLARATIONS] : []),
     ...(modules.includes("http-fetch") ? [HTTP_FETCH_DECLARATIONS] : []),
+    ...(modules.includes("socks5-proxy") ? [SOCKS5_PROXY_DECLARATIONS] : []),
     ...(evidence === "" ? [] : [evidence]),
   ].join("");
   return body === "" ? "" : `\nnamespace {\n${body}\n}  // namespace\n`;
@@ -1579,6 +1590,63 @@ const wsProbeRoute = `
   });
 `;
 
+const SOCKS5_PROXY_DECLARATIONS = `
+void uvp_start_socks5_proxy() {
+  static bool started = false;
+  if (started) return;
+  started = true;
+
+  const char* env = std::getenv("UVP_SOCKS5_PORT");
+  const int port = (env == nullptr || env[0] == '\\0') ? 1080 : std::atoi(env);
+  if (port <= 0 || port > 65535) {
+    std::cerr << "UVP_SOCKS5_PORT is not a valid TCP port\\n";
+    return;
+  }
+
+  // The web-app loop cannot also run the proxy's loop, so the proxy owns one
+  // background thread and one loop. It binds loopback only: an unauthenticated
+  // proxy reachable from the network is an open relay, not a sample.
+  std::thread([port]() {
+    uvcpp_socks5_server* server = new uvcpp_socks5_server();
+    uvcpp_socks5_server_options options;
+    options.allow_no_auth = true;
+    options.allow_bind = false;
+    options.allow_udp_associate = false;
+    options.handshake_timeout_ms = 10000;
+    options.upstream_connect_timeout_ms = 10000;
+    options.max_connections = 128;
+    if (server->set_options(options) != 0) {
+      std::cerr << "socks5: set_options failed\\n";
+      return;
+    }
+    if (server->bind("127.0.0.1", port) != 0) {
+      std::cerr << "socks5: bind 127.0.0.1:" << port << " failed: " << server->last_error()
+                << "\\n";
+      delete server;
+      return;
+    }
+    if (server->listen([](const uvcpp_socks5_session_info& info) {
+          if (info.status != 0) {
+            std::cerr << "socks5: session failed with " << info.status << "\\n";
+          }
+        }) != 0) {
+      std::cerr << "socks5: listen failed: " << server->last_error() << "\\n";
+      server->close();
+      delete server;
+      return;
+    }
+    std::cerr << "socks5: listening on 127.0.0.1:" << port << "\\n";
+    server->run(UV_RUN_DEFAULT);
+    delete server;
+  }).detach();
+}
+`;
+
+const socks5ProxyRoute = `
+  (void)app;
+  uvp_start_socks5_proxy();
+`;
+
 const staticConsoleRoute = `
   // Run from the project root: a relative document root is resolved there.
   app.serve_static("/", "./public");
@@ -1765,6 +1833,7 @@ const MODULE_ROUTES: Readonly<Record<UvpModule, (input: TemplateInput) => string
   "redis-cache": () => redisCacheRoute,
   "http-fetch": () => httpFetchRoute,
   "ws-probe": () => wsProbeRoute,
+  "socks5-proxy": () => socks5ProxyRoute,
 };
 
 /** The route registrations a selection adds to a template, in canonical order. */
@@ -2763,6 +2832,34 @@ requires a build with OpenSSL and is not claimed by this module.
 };
 
 /**
+ * The section a workspace with the SOCKS5 module needs.
+ *
+ * The proxy listens on its own port in its own thread. That is unusual enough
+ * to spell out, and the loopback-only, no-auth default is a security fact a
+ * reader must not have to discover by probing it.
+ */
+const socks5Readme = (input: TemplateInput): string => {
+  if (!input.features.includes("socks5")) return "";
+  return `
+## SOCKS5 proxy
+
+The \`socks5-proxy\` module starts a second listener on \`127.0.0.1\` at
+\`UVP_SOCKS5_PORT\` (default \`1080\`). The main HTTP service remains on
+\`${String(input.port)}\`:
+
+\`\`\`bash
+UVP_SOCKS5_PORT=1080 ./build/${input.name}
+curl --socks5-hostname 127.0.0.1:1080 http://127.0.0.1:9000/hello
+\`\`\`
+
+Only CONNECT is enabled; BIND and UDP ASSOCIATE are off. There is no
+authentication and the listener is loopback-only. Do not expose this sample to a
+network without an authenticator or target allow-list; a public no-auth proxy is
+an open relay.
+`;
+};
+
+/**
  * The section an HTTP/3 workspace's README needs and the others must not carry.
  *
  * Two things about this service are not visible from the source in the way they
@@ -2908,7 +3005,7 @@ binary's location:
 \`\`\`
 
 ${portNote(template, input)}
-${tlsReadme(input)}${databaseReadme(input)}${redisReadme(input)}${httpClientReadme(input)}${wsClientReadme(input)}${template === "http3-service" ? http3Readme(input) : ""}${frontendReadme(template, input)}
+${tlsReadme(input)}${databaseReadme(input)}${redisReadme(input)}${httpClientReadme(input)}${wsClientReadme(input)}${socks5Readme(input)}${template === "http3-service" ? http3Readme(input) : ""}${frontendReadme(template, input)}
 ## Verify
 
 \`\`\`bash

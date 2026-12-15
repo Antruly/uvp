@@ -1253,6 +1253,20 @@ describe("split module layout", () => {
 });
 
 describe("composable module rendering", () => {
+  it("renders the SOCKS5 proxy module's include and start call", () => {
+    const source =
+      renderTemplate("hello-http", {
+        name: "svc",
+        port: 8080,
+        features: ["socks5"],
+        modules: ["socks5-proxy"],
+      }).find((file) => file.path === "src/main.cpp")?.content ?? "";
+    expect(source).toContain("#include <net/uvcpp_socks5_server.h>");
+    expect(source).toContain("uvp_start_socks5_proxy();");
+    expect(source).toContain("UVP_SOCKS5_PORT");
+    expect(source).toContain("127.0.0.1");
+  });
+
   it("renders the WebSocket probe module's include and route", () => {
     const source =
       renderTemplate("hello-http", {
