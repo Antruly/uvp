@@ -28,6 +28,34 @@ export const UVP_MODULES = [
 
 export type UvpModule = (typeof UVP_MODULES)[number];
 
+/**
+ * Where a module's source is installed in the program, relative to the
+ * template's own registrations.
+ *
+ * The order is a correctness property, not a preference. The evidence log
+ * installs middleware that observes every request, so it must be in the chain
+ * before any route answers. The static console registers a document root, which
+ * `serve_static` treats as a fallback for everything it sees, so it must come
+ * after the exact routes it should not shadow. Ordinary route modules sit
+ * between the two.
+ */
+export type UvpModulePhase = "before-routes" | "routes" | "after-routes";
+
+/**
+ * How a module is generated as its own translation unit.
+ *
+ * `defaultPath` is where a split workspace puts the module unless the caller
+ * overrides it. `install` is the function `main.cpp` calls, and it is part of
+ * the generated header's contract. The header path is derived from the source
+ * path (`moduleHeaderPath`) rather than stored, so the two can never name
+ * different files.
+ */
+export interface UvpModuleSource {
+  readonly defaultPath: string;
+  readonly install: string;
+  readonly phase: UvpModulePhase;
+}
+
 export interface UvpModuleDefinition {
   /** What a caller gets, in the words `uvp init --modules` would use. */
   readonly description: string;
@@ -53,6 +81,15 @@ export interface UvpModuleDefinition {
   readonly routes: readonly string[];
   /** Files it adds to the workspace, beside the generated source and manifest. */
   readonly assets: readonly string[];
+  /**
+   * Where the module's own source goes, or `undefined` for an asset-only module.
+   *
+   * Every built-in module is code plus, for `static-console`, an asset; the
+   * field is optional because the vocabulary may grow a module that is only a
+   * file one day, and a split workspace must be able to say "there is nothing
+   * to compile here" rather than inventing an empty source.
+   */
+  readonly source: UvpModuleSource | undefined;
 }
 
 export const UVP_MODULE_DEFINITIONS: Readonly<Record<UvpModule, UvpModuleDefinition>> = {
@@ -62,6 +99,11 @@ export const UVP_MODULE_DEFINITIONS: Readonly<Record<UvpModule, UvpModuleDefinit
     requiresModules: [],
     routes: ["GET /healthz"],
     assets: [],
+    source: {
+      defaultPath: "src/modules/health.cpp",
+      install: "uvp_install_health",
+      phase: "routes",
+    },
   },
   "echo-log": {
     description:
@@ -70,6 +112,11 @@ export const UVP_MODULE_DEFINITIONS: Readonly<Record<UvpModule, UvpModuleDefinit
     requiresModules: [],
     routes: ["GET /api/echo-log"],
     assets: [],
+    source: {
+      defaultPath: "src/modules/echo_log.cpp",
+      install: "uvp_install_echo_log",
+      phase: "routes",
+    },
   },
   "evidence-log": {
     description:
@@ -78,6 +125,11 @@ export const UVP_MODULE_DEFINITIONS: Readonly<Record<UvpModule, UvpModuleDefinit
     requiresModules: [],
     routes: ["GET /api/events"],
     assets: [],
+    source: {
+      defaultPath: "src/modules/evidence_log.cpp",
+      install: "uvp_install_evidence_log",
+      phase: "before-routes",
+    },
   },
   "websocket-echo": {
     description:
@@ -86,6 +138,11 @@ export const UVP_MODULE_DEFINITIONS: Readonly<Record<UvpModule, UvpModuleDefinit
     requiresModules: [],
     routes: ["WS /ws"],
     assets: [],
+    source: {
+      defaultPath: "src/modules/websocket_echo.cpp",
+      install: "uvp_install_websocket_echo",
+      phase: "routes",
+    },
   },
   "static-console": {
     description: "a public/index.html console that drives the echo and log routes, served from /",
@@ -96,6 +153,11 @@ export const UVP_MODULE_DEFINITIONS: Readonly<Record<UvpModule, UvpModuleDefinit
     requiresModules: ["websocket-echo", "echo-log"],
     routes: ["GET /", "HEAD /", "GET /*path", "HEAD /*path"],
     assets: ["public/index.html"],
+    source: {
+      defaultPath: "src/modules/static_console.cpp",
+      install: "uvp_install_static_console",
+      phase: "after-routes",
+    },
   },
 };
 
@@ -226,6 +288,243 @@ export const moduleRouteConflictProblem = (
         );
       }
     }
+  }
+  return undefined;
+};
+
+/**
+ * Whether the workspace writes one source file or one per module.
+ *
+ * `single` is the default and the format every workspace had before this
+ * existed; a split workspace is opt-in because its tree is a different shape,
+ * not a better one.
+ */
+export const UVP_MODULE_LAYOUTS = ["single", "split"] as const;
+export type UvpModuleLayout = (typeof UVP_MODULE_LAYOUTS)[number];
+
+export const isUvpModuleLayout = (value: unknown): value is UvpModuleLayout =>
+  typeof value === "string" && (UVP_MODULE_LAYOUTS as readonly string[]).includes(value);
+
+/** Where one module's source and header land in a split workspace. */
+export interface UvpModuleFileMap {
+  readonly source: string;
+  readonly header: string;
+}
+
+/** One `--module-file MODULE=PATH` request, as the CLI parsed it. */
+export interface UvpModuleFileAssignment {
+  readonly module: string;
+  readonly source: string;
+}
+
+/** The header a source path derives: the final `.cpp` becomes `.h`. */
+export const moduleHeaderPath = (source: string): string => source.replace(/\.cpp$/u, ".h");
+
+/**
+ * Files the generator writes itself at the workspace root.
+ *
+ * A module source is confined to `src/`, so the only one of these it can reach
+ * is `src/main.cpp`; the list is spelled out anyway because the rule is "never
+ * collide with generated output", and a future module path outside `src/` must
+ * inherit it rather than rediscover it.
+ */
+const RESERVED_GENERATED_PATHS: ReadonlySet<string> = new Set([
+  "src/main.cpp",
+  "CMakeLists.txt",
+  "uvp.json",
+  "README.md",
+  ".gitignore",
+  "public/index.html",
+]);
+
+const NON_PORTABLE_CHARACTER = /[<>:"|?*]/u;
+const RESERVED_DEVICE = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/iu;
+
+const hasControlCharacter = (value: string): boolean => {
+  for (const character of value) {
+    const code = character.codePointAt(0) ?? 0;
+    if (code < 0x20 || code === 0x7f) return true;
+  }
+  return false;
+};
+
+/**
+ * Why a custom module source path cannot be written, or `undefined`.
+ *
+ * The rules are deliberately narrow: workspace-relative, under `src/`, a `.cpp`
+ * file, with no traversal. A generated project's include paths are relative to
+ * the workspace root, so a path outside `src/` would either escape the project
+ * or make the include depend on where the build was started — neither is
+ * something the caller can see from the flag they typed.
+ */
+export const moduleSourcePathProblem = (path: string): string | undefined => {
+  if (path.length === 0) return "is empty";
+  if (path.startsWith("/") || /^[A-Za-z]:/u.test(path) || path.startsWith("~")) {
+    return "is absolute; a module source must be relative to the workspace root";
+  }
+  if (path.includes("\\")) return "uses '\\'; module source paths use '/'";
+  if (path.includes("\0") || hasControlCharacter(path)) {
+    return "contains a control character";
+  }
+  for (const segment of path.split("/")) {
+    if (segment.length === 0) return "contains an empty path segment";
+    if (segment === ".") return "contains a '.' segment";
+    if (segment === "..") return "contains a '..' segment, which would escape the workspace";
+    if (segment.endsWith(".") || segment.endsWith(" ")) {
+      return "has a segment ending in a dot or space, which Windows strips";
+    }
+    if (NON_PORTABLE_CHARACTER.test(segment)) {
+      return "contains a character that is not portable to Windows";
+    }
+    if (RESERVED_DEVICE.test(segment)) {
+      return `uses the reserved device name '${segment}'`;
+    }
+  }
+  if (!path.startsWith("src/")) return "must be under src/";
+  if (!path.endsWith(".cpp")) return "must end in .cpp; the header path is derived from it";
+  if (RESERVED_GENERATED_PATHS.has(path)) {
+    return `is generated by uvp itself; choose another name`;
+  }
+  return undefined;
+};
+
+/**
+ * The modules `--module-file` names, whether or not they were also selected.
+ *
+ * A caller who names a module's file has selected it. The refusal for an unknown
+ * name is the vocabulary's (`unknownModules`); this reader only extracts the
+ * names so the selection can be completed before those checks run.
+ */
+export const modulesNamedByAssignments = (
+  assignments: readonly UvpModuleFileAssignment[],
+): readonly UvpModule[] => {
+  const named: UvpModule[] = [];
+  for (const assignment of assignments) {
+    if (isUvpModule(assignment.module) && !named.includes(assignment.module)) {
+      named.push(assignment.module);
+    }
+  }
+  return named;
+};
+
+/**
+ * Why these `--module-file` assignments cannot be honoured, or `undefined`.
+ *
+ * Every check runs before the first write. The order is the caller's: an unknown
+ * module first (nothing else about its path matters), then a repeated module,
+ * then the path itself, then two modules landing on one file. The message names
+ * the module and the path so the caller can fix the flag rather than the output.
+ */
+export const moduleFileAssignmentsProblem = (
+  assignments: readonly UvpModuleFileAssignment[],
+): string | undefined => {
+  const unknown: string[] = [];
+  for (const assignment of assignments) {
+    if (!isUvpModule(assignment.module) && !unknown.includes(assignment.module)) {
+      unknown.push(assignment.module);
+    }
+  }
+  if (unknown.length > 0) {
+    return (
+      `--module-file names unknown application module${unknown.length === 1 ? "" : "s"}: ` +
+      `${unknown.join(", ")}. Known modules: ${UVP_MODULES.join(", ")}.`
+    );
+  }
+
+  const seenModules = new Set<string>();
+  for (const assignment of assignments) {
+    if (seenModules.has(assignment.module)) {
+      return `--module-file names ${assignment.module} more than once; one module writes one source file.`;
+    }
+    seenModules.add(assignment.module);
+  }
+
+  const sources = new Map<string, UvpModule>();
+  const headers = new Map<string, UvpModule>();
+  for (const assignment of assignments) {
+    const problem = moduleSourcePathProblem(assignment.source);
+    if (problem !== undefined) {
+      return `--module-file ${assignment.module}=${assignment.source} ${problem}.`;
+    }
+    const header = moduleHeaderPath(assignment.source);
+    const sourceOwner = sources.get(assignment.source);
+    if (sourceOwner !== undefined) {
+      return (
+        `--module-file gives ${sourceOwner} and ${assignment.module} the same source ` +
+        `${assignment.source}; each module needs its own file.`
+      );
+    }
+    const headerOwner = headers.get(header);
+    if (headerOwner !== undefined) {
+      return (
+        `--module-file gives ${headerOwner} and ${assignment.module} the same header ` +
+        `${header}; each module needs its own file.`
+      );
+    }
+    sources.set(assignment.source, assignment.module as UvpModule);
+    headers.set(header, assignment.module as UvpModule);
+  }
+  return undefined;
+};
+
+/**
+ * Every selected module's source and header, in the vocabulary's order.
+ *
+ * The mapping is the manifest's `module_files` value and the renderer's write
+ * list, so a caller that reads one sees what the other did. Modules without a
+ * source (none of the built-ins today) are omitted rather than given an empty
+ * file.
+ */
+export const resolveModuleFiles = (
+  modules: readonly UvpModule[],
+  assignments: readonly UvpModuleFileAssignment[] = [],
+): Readonly<Partial<Record<UvpModule, UvpModuleFileMap>>> => {
+  const overrides = new Map<string, string>();
+  for (const assignment of assignments) overrides.set(assignment.module, assignment.source);
+  const files: Partial<Record<UvpModule, UvpModuleFileMap>> = {};
+  for (const module of resolveModules(modules)) {
+    const source = UVP_MODULE_DEFINITIONS[module].source;
+    if (source === undefined) continue;
+    const path = overrides.get(module) ?? source.defaultPath;
+    files[module] = { source: path, header: moduleHeaderPath(path) };
+  }
+  return files;
+};
+
+/**
+ * Why the resolved files of a selection cannot all be written, or `undefined`.
+ *
+ * `moduleFileAssignmentsProblem` checks the flags against each other; this checks
+ * the *resolved* map, so an override that lands on another module's default path
+ * is refused too. Both are needed: a caller can collide without ever naming the
+ * same path twice, which is the case the flag-level check cannot see.
+ */
+export const moduleFileCollisionProblem = (
+  modules: readonly UvpModule[],
+  assignments: readonly UvpModuleFileAssignment[] = [],
+): string | undefined => {
+  const files = resolveModuleFiles(modules, assignments);
+  const sources = new Map<string, UvpModule>();
+  const headers = new Map<string, UvpModule>();
+  for (const module of resolveModules(modules)) {
+    const file = files[module];
+    if (file === undefined) continue;
+    const sourceOwner = sources.get(file.source);
+    if (sourceOwner !== undefined) {
+      return (
+        `the ${sourceOwner} and ${module} modules would both write ${file.source}; ` +
+        `give one of them a different file with --module-file.`
+      );
+    }
+    const headerOwner = headers.get(file.header);
+    if (headerOwner !== undefined) {
+      return (
+        `the ${headerOwner} and ${module} modules would both write ${file.header}; ` +
+        `give one of them a different file with --module-file.`
+      );
+    }
+    sources.set(file.source, module);
+    headers.set(file.header, module);
   }
   return undefined;
 };

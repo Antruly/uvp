@@ -6,7 +6,12 @@ import {
   duplicateModules,
   moduleDependencyProblem,
   moduleFeatureProblem,
+  moduleFileAssignmentsProblem,
+  moduleFileCollisionProblem,
+  moduleHeaderPath,
   moduleRouteConflictProblem,
+  moduleSourcePathProblem,
+  resolveModuleFiles,
   resolveModules,
   unknownModules,
 } from "./modules.js";
@@ -154,5 +159,79 @@ describe("route conflicts", () => {
         "HEAD /*path",
       ]),
     ).toContain("GET /");
+  });
+});
+
+describe("split module file mapping", () => {
+  it("uses the module's declared default source, and derives its header", () => {
+    expect(moduleHeaderPath("src/modules/health.cpp")).toBe("src/modules/health.h");
+    expect(moduleHeaderPath("src/routes/health_api.cpp")).toBe("src/routes/health_api.h");
+    expect(resolveModuleFiles(["health", "echo-log", "evidence-log"])).toEqual({
+      health: { source: "src/modules/health.cpp", header: "src/modules/health.h" },
+      "echo-log": { source: "src/modules/echo_log.cpp", header: "src/modules/echo_log.h" },
+      "evidence-log": {
+        source: "src/modules/evidence_log.cpp",
+        header: "src/modules/evidence_log.h",
+      },
+    });
+  });
+
+  it("honours a custom source path and derives the include next to it", () => {
+    expect(
+      resolveModuleFiles(["health"], [{ module: "health", source: "src/http/health_api.cpp" }]),
+    ).toEqual({
+      health: { source: "src/http/health_api.cpp", header: "src/http/health_api.h" },
+    });
+  });
+
+  it("refuses a path that escapes the workspace or is not a .cpp under src/", () => {
+    expect(moduleSourcePathProblem("src/modules/health.cpp")).toBeUndefined();
+    for (const path of [
+      "/tmp/health.cpp",
+      "src/../health.cpp",
+      "health.cpp",
+      "src/health.h",
+      "src/health.cc",
+      "src//health.cpp",
+      "src/./health.cpp",
+      "src/main.cpp",
+      "src/health.cpp ",
+    ]) {
+      expect(moduleSourcePathProblem(path), path).toBeDefined();
+    }
+  });
+
+  it("refuses unknown, repeated, colliding, and reserved assignments before writing", () => {
+    expect(
+      moduleFileAssignmentsProblem([{ module: "metrics", source: "src/metrics.cpp" }]),
+    ).toContain("unknown");
+    expect(
+      moduleFileAssignmentsProblem([
+        { module: "health", source: "src/a.cpp" },
+        { module: "health", source: "src/b.cpp" },
+      ]),
+    ).toContain("more than once");
+    expect(
+      moduleFileAssignmentsProblem([
+        { module: "health", source: "src/a.cpp" },
+        { module: "echo-log", source: "src/a.cpp" },
+      ]),
+    ).toContain("same source");
+    expect(
+      moduleFileAssignmentsProblem([
+        { module: "health", source: "src/a.cpp" },
+        { module: "echo-log", source: "src/a.cpp" },
+      ]),
+    ).toContain("same source");
+  });
+
+  it("checks collisions against another module's default path too", () => {
+    expect(moduleFileCollisionProblem(["health", "echo-log"])).toBeUndefined();
+    expect(
+      moduleFileCollisionProblem(
+        ["health", "echo-log"],
+        [{ module: "health", source: "src/modules/echo_log.cpp" }],
+      ),
+    ).toContain("src/modules/echo_log.cpp");
   });
 });

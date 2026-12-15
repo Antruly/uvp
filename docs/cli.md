@@ -202,6 +202,48 @@ template's default; a workspace generated without `--modules` keeps the manifest
 it had before the field existed. The list is a set, not an order: the generated
 files are the same however the names were typed.
 
+### Split module files
+
+Every built-in template writes its C++ into `src/main.cpp` by default. Pass
+`--module-layout split` to give each selected module its own header and source:
+
+```bash
+uvp init ./svc --name svc --template websocket-test \
+  --module-layout split
+```
+
+The default paths are:
+
+| Module           | Source                           | Header                         |
+| ---------------- | -------------------------------- | ------------------------------ |
+| `health`         | `src/modules/health.cpp`         | `src/modules/health.h`         |
+| `echo-log`       | `src/modules/echo_log.cpp`       | `src/modules/echo_log.h`       |
+| `evidence-log`   | `src/modules/evidence_log.cpp`   | `src/modules/evidence_log.h`   |
+| `websocket-echo` | `src/modules/websocket_echo.cpp` | `src/modules/websocket_echo.h` |
+| `static-console` | `src/modules/static_console.cpp` | `src/modules/static_console.h` |
+
+Use `--module-file MODULE=PATH` to override one source. The header is derived by
+replacing the final `.cpp` with `.h`:
+
+```bash
+uvp init ./svc --name svc --template hello-http \
+  --module-file health=src/api/health_route.cpp
+```
+
+That writes `src/api/health_route.cpp` and `src/api/health_route.h`, includes the
+derived header from `src/main.cpp`, and adds the source to `CMakeLists.txt`. The
+flag may be repeated and implies split; pairing it with an explicit
+`--module-layout single` is refused. A source must be workspace-relative, under
+`src/`, end in `.cpp`, and must not escape the workspace, overwrite
+`src/main.cpp`, or collide with another module's source or header. The template's
+own base routes stay in `main.cpp`; this option splits the composable modules,
+not the template program. `uvp.json` records the layout and the exact
+source/header pair in `module_files`.
+
+`--module-file` and `--module-layout` are built-in-template options. A stored
+template package already controls its own file tree, so these flags are refused
+with `--template-package` rather than rewriting the package's source.
+
 Two features change the generated code rather than only the build. `http2` turns
 on cleartext HTTP/2 on the same port. `tls` makes the service serve **HTTPS and
 refuse to start rather than fall back to cleartext** — the one failure nobody can

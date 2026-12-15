@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.10.1](https://github.com/Antruly/uvp/compare/uvp-agents-0.10.0...uvp-agents-0.10.1) (2026-12-15)
+
+### Features
+
+* **init:** split selected modules into files with per-module output mapping ([#326](https://github.com/Antruly/uvp/issues/326))
+
 ## [0.10.0](https://github.com/Antruly/uvp/compare/uvp-agents-0.9.0...uvp-agents-0.10.0) (2026-11-27)
 
 

@@ -8,7 +8,15 @@ import {
 } from "../domain/eventPayloadPolicy.js";
 import { isUvpFeature, type UvpFeature } from "../domain/features.js";
 import { isUvpFrontendSelection, type UvpFrontendSelection } from "../domain/frontends.js";
-import { isUvpModule, type UvpModule } from "../domain/modules.js";
+import {
+  isUvpModule,
+  type UvpModule,
+  isUvpModuleLayout,
+  moduleHeaderPath,
+  moduleSourcePathProblem,
+  type UvpModuleFileMap,
+  type UvpModuleLayout,
+} from "../domain/modules.js";
 import { isToolchainKind, type ToolchainSelection } from "../domain/toolchain.js";
 
 /**
@@ -64,6 +72,21 @@ export interface WorkspaceManifest {
   readonly modules?: readonly UvpModule[] | undefined;
   /** Module names that were present but not recognised, kept so they can be reported. */
   readonly unrecognisedModules: readonly string[];
+  /**
+   * The layout the workspace's modules were written in, when it records one.
+   *
+   * Absent means the pre-split default, `single`, for the same reason `modules`
+   * absent means the template's default: a workspace generated before this
+   * option existed has no field and must not be read as something else.
+   */
+  readonly moduleLayout?: UvpModuleLayout | undefined;
+  /**
+   * The source/header pair for each module in a split workspace.
+   *
+   * Absent in `single`; present only when the manifest also says `split`. The
+   * paths are the ones the generator wrote, not defaults reconstructed here.
+   */
+  readonly moduleFiles?: Readonly<Partial<Record<UvpModule, UvpModuleFileMap>>> | undefined;
   /**
    * The static skins the workspace was generated with, when it records any.
    *
@@ -274,6 +297,76 @@ export const readWorkspaceManifest = async (
     }
   }
 
+  // Like `modules`, a present layout or file map has to be readable. A
+  // malformed declaration is not the same as an absent one: answering `single`
+  // for a workspace that said something else would describe the wrong tree.
+  const layoutValue = parsed["module_layout"];
+  let moduleLayout: UvpModuleLayout | undefined;
+  if (layoutValue !== undefined) {
+    if (!isUvpModuleLayout(layoutValue)) {
+      return {
+        state: "unreadable",
+        problem: `${manifestName} declares an unknown \`module_layout\`: ${JSON.stringify(layoutValue)}`,
+      };
+    }
+    moduleLayout = layoutValue;
+  }
+
+  const moduleFilesValue = parsed["module_files"];
+  let moduleFiles: Partial<Record<UvpModule, UvpModuleFileMap>> | undefined;
+  if (moduleFilesValue !== undefined) {
+    if (!isRecord(moduleFilesValue)) {
+      return {
+        state: "unreadable",
+        problem: `${manifestName} declares \`module_files\` and it is not an object`,
+      };
+    }
+    if (moduleLayout !== "split") {
+      return {
+        state: "unreadable",
+        problem: `${manifestName} declares \`module_files\` without \`module_layout: split\``,
+      };
+    }
+    const parsedFiles: Partial<Record<UvpModule, UvpModuleFileMap>> = {};
+    for (const [name, entry] of Object.entries(moduleFilesValue)) {
+      if (!isUvpModule(name)) {
+        return {
+          state: "unreadable",
+          problem: `${manifestName} declares \`module_files\` for unknown module ${JSON.stringify(name)}`,
+        };
+      }
+      if (!isRecord(entry)) {
+        return {
+          state: "unreadable",
+          problem: `${manifestName} declares \`module_files.${name}\` and it is not an object`,
+        };
+      }
+      const source = entry["source"];
+      const header = entry["header"];
+      if (typeof source !== "string" || typeof header !== "string") {
+        return {
+          state: "unreadable",
+          problem: `${manifestName} declares \`module_files.${name}\` without string source/header paths`,
+        };
+      }
+      const pathProblem = moduleSourcePathProblem(source);
+      if (pathProblem !== undefined) {
+        return {
+          state: "unreadable",
+          problem: `${manifestName} declares \`module_files.${name}.source\` ${pathProblem}`,
+        };
+      }
+      if (header !== moduleHeaderPath(source)) {
+        return {
+          state: "unreadable",
+          problem: `${manifestName} declares \`module_files.${name}.header\` as ${JSON.stringify(header)}, but the source derives ${JSON.stringify(moduleHeaderPath(source))}`,
+        };
+      }
+      parsedFiles[name] = { source, header };
+    }
+    moduleFiles = parsedFiles;
+  }
+
   // Like `modules`, a present `frontends` field has to be readable: absent means
   // no skin, and folding a malformed declaration into "absent" would answer
   // "no skin" on behalf of a file that said something else.
@@ -350,6 +443,8 @@ export const readWorkspaceManifest = async (
       unrecognisedFeatures: unrecognised,
       ...(modulesValue === undefined ? {} : { modules }),
       unrecognisedModules,
+      ...(moduleLayout === undefined ? {} : { moduleLayout }),
+      ...(moduleFiles === undefined ? {} : { moduleFiles }),
       ...(frontendsValue === undefined ? {} : { frontends }),
       unrecognisedFrontends,
       ...(evidence === undefined ? {} : { evidence }),
