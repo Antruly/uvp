@@ -1,0 +1,653 @@
+{
+  "schema": 1,
+  "updated_at": "2026-12-16",
+  "note": "Statuses are Observed / Unknown / Skipped only. Observed rows carry a local command + exit code + result (or a CI URL); Skipped/Unknown rows name the missing prerequisite.",
+  "generator": {
+    "templates": [
+      {
+        "name": "hello-http",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain/realToolchain.test.ts",
+          "exit_code": 0,
+          "result": "13 passed (8 templates incl. capi-service)"
+        }
+      },
+      {
+        "name": "rest-api",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain/realToolchain.test.ts",
+          "exit_code": 0,
+          "result": "13 passed (8 templates incl. capi-service)"
+        }
+      },
+      {
+        "name": "websocket-echo",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain/realToolchain.test.ts",
+          "exit_code": 0,
+          "result": "13 passed (8 templates incl. capi-service)"
+        }
+      },
+      {
+        "name": "websocket-test",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain/realToolchain.test.ts",
+          "exit_code": 0,
+          "result": "13 passed (8 templates incl. capi-service)"
+        }
+      },
+      {
+        "name": "soap-service",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain/realToolchain.test.ts",
+          "exit_code": 0,
+          "result": "13 passed (8 templates incl. capi-service)"
+        }
+      },
+      {
+        "name": "static-files",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain/realToolchain.test.ts",
+          "exit_code": 0,
+          "result": "13 passed (8 templates incl. capi-service)"
+        }
+      },
+      {
+        "name": "http3-service",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain/realToolchain.test.ts",
+          "exit_code": 0,
+          "result": "13 passed (8 templates incl. capi-service)"
+        }
+      },
+      {
+        "name": "capi-service",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain/realToolchain.test.ts",
+          "exit_code": 0,
+          "result": "13 passed (8 templates incl. capi-service)"
+        }
+      }
+    ],
+    "modules": [
+      {
+        "name": "health",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      {
+        "name": "echo-log",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      {
+        "name": "evidence-log",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      {
+        "name": "websocket-echo",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      {
+        "name": "static-console",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      {
+        "name": "redis-cache",
+        "status": "Skipped",
+        "prerequisite": "redis-server binary is not installed on this host; tests/toolchain/redisCache.test.ts spawns a local redis-server and skips by name (the docker Redis on :6379 is not a local binary)"
+      },
+      {
+        "name": "http-fetch",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      {
+        "name": "ws-probe",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      {
+        "name": "socks5-proxy",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      {
+        "name": "tcp-echo",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      {
+        "name": "udp-echo",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      {
+        "name": "http-proxy",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      {
+        "name": "orm-crud",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      }
+    ],
+    "features": [
+      {
+        "name": "tls",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain/realToolchain.test.ts",
+          "exit_code": 0,
+          "result": "13 passed (8 templates incl. capi-service)"
+        }
+      },
+      {
+        "name": "http2",
+        "status": "Unknown",
+        "prerequisite": "no lane exercises an HTTP/2 exchange; config symbol only"
+      },
+      {
+        "name": "http3",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain/realToolchain.test.ts",
+          "exit_code": 0,
+          "result": "13 passed (8 templates incl. capi-service)"
+        }
+      },
+      {
+        "name": "grpc",
+        "status": "Unknown",
+        "prerequisite": "header probe only; no generated gRPC service or client lane (decision #346)"
+      },
+      {
+        "name": "websocket",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain/realToolchain.test.ts",
+          "exit_code": 0,
+          "result": "13 passed (8 templates incl. capi-service)"
+        }
+      },
+      {
+        "name": "http-client",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      {
+        "name": "ws-client",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      {
+        "name": "socks5",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      {
+        "name": "tcp",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      {
+        "name": "udp",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      {
+        "name": "http-proxy",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      {
+        "name": "soap",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain/realToolchain.test.ts",
+          "exit_code": 0,
+          "result": "13 passed (8 templates incl. capi-service)"
+        }
+      },
+      {
+        "name": "db",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp UVP_TEST_MYSQL_URL=mysql://dev:***@127.0.0.1:3306/uvcat_test UVP_TEST_PGSQL_URL=postgres://dev:***@127.0.0.1:5432/uvcat_pg npx vitest run tests/toolchain/database.test.ts tests/toolchain/databaseDialects.test.ts",
+          "exit_code": 0,
+          "result": "database.test.ts 4 passed (SQLite); databaseDialects.test.ts 5 passed, 3 skipped (ODBC DSN unset, Oracle backend absent, MongoDB lane needs document-command probe)"
+        }
+      },
+      {
+        "name": "redis",
+        "status": "Skipped",
+        "prerequisite": "redis-server binary is not installed; redis-cache lane skips by name"
+      },
+      {
+        "name": "capi",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      {
+        "name": "zlib",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      {
+        "name": "brotli",
+        "status": "Unknown",
+        "prerequisite": "no lane asserts a brotli Content-Encoding response"
+      },
+      {
+        "name": "memory-pool",
+        "status": "Unknown",
+        "prerequisite": "no lane exercises the expand/memory-pool allocator"
+      },
+      {
+        "name": "wsdl",
+        "status": "Unknown",
+        "prerequisite": "no lane exercises the WSDL layer"
+      },
+      {
+        "name": "orm",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      {
+        "name": "db-mysql",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp UVP_TEST_MYSQL_URL=mysql://dev:***@127.0.0.1:3306/uvcat_test UVP_TEST_PGSQL_URL=postgres://dev:***@127.0.0.1:5432/uvcat_pg npx vitest run tests/toolchain/database.test.ts tests/toolchain/databaseDialects.test.ts",
+          "exit_code": 0,
+          "result": "database.test.ts 4 passed (SQLite); databaseDialects.test.ts 5 passed, 3 skipped (ODBC DSN unset, Oracle backend absent, MongoDB lane needs document-command probe)"
+        }
+      },
+      {
+        "name": "db-pgsql",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp UVP_TEST_MYSQL_URL=mysql://dev:***@127.0.0.1:3306/uvcat_test UVP_TEST_PGSQL_URL=postgres://dev:***@127.0.0.1:5432/uvcat_pg npx vitest run tests/toolchain/database.test.ts tests/toolchain/databaseDialects.test.ts",
+          "exit_code": 0,
+          "result": "database.test.ts 4 passed (SQLite); databaseDialects.test.ts 5 passed, 3 skipped (ODBC DSN unset, Oracle backend absent, MongoDB lane needs document-command probe)"
+        }
+      },
+      {
+        "name": "db-odbc",
+        "status": "Skipped",
+        "prerequisite": "UVP_TEST_ODBC_URL is not set; needs unixODBC and a configured DSN"
+      },
+      {
+        "name": "db-mongodb",
+        "status": "Skipped",
+        "prerequisite": "MongoDB lane is not generated: the db template uses uvcpp_db_pool (SQL) and needs a document-command probe"
+      }
+    ]
+  },
+  "platforms": [
+    {
+      "name": "linux-x64",
+      "status": "Observed",
+      "evidence": {
+        "kind": "local",
+        "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+        "exit_code": 0,
+        "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+      }
+    },
+    {
+      "name": "windows-x64",
+      "status": "Skipped",
+      "prerequisite": "no Windows/MSVC host on this machine; CI Windows run 39015162211 predates the new templates/modules"
+    },
+    {
+      "name": "macos",
+      "status": "Unknown",
+      "prerequisite": "no macOS host or lane available"
+    }
+  ],
+  "capabilities": [
+    {
+      "name": "HTTP service",
+      "linux": {
+        "name": "linux-x64",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain/realToolchain.test.ts",
+          "exit_code": 0,
+          "result": "13 passed (8 templates incl. capi-service)"
+        }
+      },
+      "windows": {
+        "name": "windows-x64",
+        "status": "Skipped",
+        "prerequisite": "no Windows host on this machine"
+      }
+    },
+    {
+      "name": "WebSocket",
+      "linux": {
+        "name": "linux-x64",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      "windows": {
+        "name": "windows-x64",
+        "status": "Skipped",
+        "prerequisite": "no Windows host on this machine"
+      }
+    },
+    {
+      "name": "HTTP client",
+      "linux": {
+        "name": "linux-x64",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      "windows": {
+        "name": "windows-x64",
+        "status": "Skipped",
+        "prerequisite": "no Windows host on this machine"
+      }
+    },
+    {
+      "name": "WS client",
+      "linux": {
+        "name": "linux-x64",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      "windows": {
+        "name": "windows-x64",
+        "status": "Skipped",
+        "prerequisite": "no Windows host on this machine"
+      }
+    },
+    {
+      "name": "SOCKS5",
+      "linux": {
+        "name": "linux-x64",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      "windows": {
+        "name": "windows-x64",
+        "status": "Skipped",
+        "prerequisite": "no Windows host on this machine"
+      }
+    },
+    {
+      "name": "HTTP proxy",
+      "linux": {
+        "name": "linux-x64",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      "windows": {
+        "name": "windows-x64",
+        "status": "Skipped",
+        "prerequisite": "no Windows host on this machine"
+      }
+    },
+    {
+      "name": "TCP/UDP echo",
+      "linux": {
+        "name": "linux-x64",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      "windows": {
+        "name": "windows-x64",
+        "status": "Skipped",
+        "prerequisite": "no Windows host on this machine"
+      }
+    },
+    {
+      "name": "Redis",
+      "linux": {
+        "name": "linux-x64",
+        "status": "Skipped",
+        "prerequisite": "redis-server binary not installed on this host (docker Redis is not a local binary)"
+      },
+      "windows": {
+        "name": "windows-x64",
+        "status": "Skipped",
+        "prerequisite": "redis-server binary not installed on this host (docker Redis is not a local binary)"
+      }
+    },
+    {
+      "name": "ORM CRUD",
+      "linux": {
+        "name": "linux-x64",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      "windows": {
+        "name": "windows-x64",
+        "status": "Skipped",
+        "prerequisite": "no Windows host on this machine"
+      }
+    },
+    {
+      "name": "Compression",
+      "linux": {
+        "name": "linux-x64",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      "windows": {
+        "name": "windows-x64",
+        "status": "Skipped",
+        "prerequisite": "no Windows host on this machine"
+      }
+    },
+    {
+      "name": "C ABI",
+      "linux": {
+        "name": "linux-x64",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp npx vitest run tests/toolchain",
+          "exit_code": 0,
+          "result": "18 files passed, 2 skipped; 62 tests passed, 16 skipped"
+        }
+      },
+      "windows": {
+        "name": "windows-x64",
+        "status": "Skipped",
+        "prerequisite": "no Windows host on this machine"
+      }
+    },
+    {
+      "name": "DB drivers",
+      "linux": {
+        "name": "linux-x64",
+        "status": "Observed",
+        "evidence": {
+          "kind": "local",
+          "command": "TMPDIR=/tmp UVCPP_ROOT=/home/zwy/dev/molink-deps/uvcpp UVP_TEST_MYSQL_URL=mysql://dev:***@127.0.0.1:3306/uvcat_test UVP_TEST_PGSQL_URL=postgres://dev:***@127.0.0.1:5432/uvcat_pg npx vitest run tests/toolchain/database.test.ts tests/toolchain/databaseDialects.test.ts",
+          "exit_code": 0,
+          "result": "database.test.ts 4 passed (SQLite); databaseDialects.test.ts 5 passed, 3 skipped (ODBC DSN unset, Oracle backend absent, MongoDB lane needs document-command probe)"
+        }
+      },
+      "windows": {
+        "name": "windows-x64",
+        "status": "Skipped",
+        "prerequisite": "no Windows host on this machine; MySQL/PG observed on Linux, SQLite zero-dependency, ODBC/Oracle/MongoDB named skips"
+      }
+    }
+  ]
+}

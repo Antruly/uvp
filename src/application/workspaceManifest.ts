@@ -18,6 +18,7 @@ import {
   type UvpModuleLayout,
 } from "../domain/modules.js";
 import { isToolchainKind, type ToolchainSelection } from "../domain/toolchain.js";
+import { isDbScheme, type DbScheme } from "./dbDrivers.js";
 
 /**
  * The `uvp.json` a workspace carries.
@@ -55,6 +56,8 @@ export interface WorkspaceManifest {
   readonly scheme: "http" | "https";
   /** Features the workspace declares it needs. Unknown names are dropped. */
   readonly features: readonly UvpFeature[];
+  /** The database driver the workspace was generated for (`--db-driver`), when recorded. */
+  readonly dbDriver?: DbScheme | undefined;
   /** Feature names that were present but not recognised, kept so they can be reported. */
   readonly unrecognisedFeatures: readonly string[];
   /**
@@ -261,6 +264,13 @@ export const readWorkspaceManifest = async (
     return { state: "unreadable", problem: `${manifestName} is not a JSON object` };
   }
 
+  const rawDbDriver = parsed["db_driver"];
+  const dbDriver =
+    typeof rawDbDriver === "string" && isDbScheme(rawDbDriver)
+      ? ((rawDbDriver.trim().toLowerCase() === "postgresql"
+          ? "postgres"
+          : rawDbDriver.trim().toLowerCase()) as DbScheme)
+      : undefined;
   const rawFeatures = Array.isArray(parsed["features"]) ? parsed["features"] : [];
   const features: UvpFeature[] = [];
   const unrecognised: string[] = [];
@@ -440,6 +450,7 @@ export const readWorkspaceManifest = async (
       // stays distinguishable from "a manifest that declares cleartext".
       scheme: features.includes("tls") ? "https" : "http",
       features,
+      ...(dbDriver === undefined ? {} : { dbDriver }),
       unrecognisedFeatures: unrecognised,
       ...(modulesValue === undefined ? {} : { modules }),
       unrecognisedModules,

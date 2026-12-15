@@ -35,7 +35,7 @@ export const initCommand: CommandSpec = {
   summary: "Scaffold a buildable libuvcpp C++ project.",
   usage:
     "uvp init PATH --name NAME [--template TEMPLATE | --template-package ID@VERSION] " +
-    "[--port PORT] [--features LIST] [--modules LIST] [--module-layout single|split] " +
+    "[--port PORT] [--features LIST] [--db-driver DRIVER] [--modules LIST] [--module-layout single|split] " +
     "[--module-file MODULE=PATH]... " +
     "[--event-payloads summary|verbatim] [--frontend ID|none] " +
     "[--frontends LIST] [--force] [--json]",
@@ -69,6 +69,14 @@ export const initCommand: CommandSpec = {
       type: "list",
       value: "LIST",
       description: "Comma-separated: tls, http2, http3, grpc, websocket, soap, db.",
+    },
+    {
+      name: "db-driver",
+      type: "string",
+      value: "DRIVER",
+      description:
+        "Database driver the workspace is written for: sqlite, mysql, postgres, odbc, oracle, or " +
+        "mongodb. Requires --features db; recorded in uvp.json as db_driver and enforced at run time.",
     },
     {
       name: "modules",
@@ -175,6 +183,7 @@ export const initCommand: CommandSpec = {
       templatePackageFlag === undefined ? undefined : templatePackageRef(templatePackageFlag);
     const port = asNumber(parsed, "port");
     const features = parseCsv(asList(parsed, "features"));
+    const dbDriver = asString(parsed, "db-driver");
     // Not `parseCsv`: that helper drops repeats, and a module named twice is a
     // refusal the caller is owed, not a list to quietly tidy. Whether the flag
     // appeared at all is kept too, so `--modules ""` means "none" rather than
@@ -271,6 +280,7 @@ export const initCommand: CommandSpec = {
       ...(templatePackage === undefined ? {} : { template_package: templatePackage }),
       ...(port === undefined ? {} : { port }),
       ...(features.length === 0 ? {} : { features }),
+      ...(dbDriver === undefined ? {} : { db_driver: dbDriver }),
       ...(modulesGiven ? { modules } : {}),
       ...(moduleLayout === "single" ? {} : { module_layout: moduleLayout }),
       ...(moduleFiles.length === 0 ? {} : { module_files: moduleFiles }),

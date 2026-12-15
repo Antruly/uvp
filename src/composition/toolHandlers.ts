@@ -578,6 +578,7 @@ export const createToolHandlers = (
           name: input.name,
           ...(input.template === undefined ? {} : { template: input.template }),
           ...(input.features === undefined ? {} : { features: input.features }),
+          ...(input.db_driver === undefined ? {} : { dbDriver: input.db_driver }),
           ...(templatePackage === undefined ? {} : { templatePackage }),
           port: input.port,
           force: input.force,

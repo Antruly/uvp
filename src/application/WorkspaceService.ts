@@ -60,7 +60,14 @@ import { tailWithin } from "./evidenceHelpers.js";
 import type { ProcessSupervisor } from "./ProcessSupervisor.js";
 import { performRequest } from "./httpClient.js";
 import { manifestOf, manifestProblemFailure, readWorkspaceManifest } from "./workspaceManifest.js";
-import { resolveDbDriver } from "./dbDrivers.js";
+import {
+  checkDeclaredDbDriver,
+  dbDriverCmakeOption,
+  dbDriverConfigSymbol,
+  isDbScheme,
+  resolveDbDriver,
+  type DbScheme,
+} from "./dbDrivers.js";
 import { workspaceIdOf } from "./workspaceIdentity.js";
 
 export interface CreatedFile {
@@ -370,6 +377,13 @@ export class WorkspaceService {
      * are the authority on what its source was written for.
      */
     features?: readonly UvpFeature[] | undefined;
+    /**
+     * Explicit database driver (`--db-driver`). When set it is recorded in
+     * uvp.json and enforced at run time: the service refuses a UVP_DATABASE_URL
+     * whose scheme differs and never falls back to SQLite for a non-SQLite
+     * driver. Requires the `db` feature.
+     */
+    dbDriver?: string | undefined;
     port: number;
     force: boolean;
     /**
@@ -453,6 +467,7 @@ export class WorkspaceService {
         input.modules === undefined ? undefined : "modules",
         input.eventPayloads === undefined ? undefined : "event_payloads",
         input.frontends === undefined ? undefined : "frontends",
+        input.dbDriver === undefined ? undefined : "db_driver",
       ].filter((name): name is string => name !== undefined);
       if (builtInOnly.length > 0) {
         throw new UvpFailure({
@@ -565,6 +580,35 @@ export class WorkspaceService {
 
     const template = input.template ?? "hello-http";
     const features = input.features ?? ["websocket"];
+
+    let dbDriver: DbScheme | undefined;
+    if (input.dbDriver !== undefined) {
+      const normalized =
+        input.dbDriver.trim().toLowerCase() === "postgresql"
+          ? "postgres"
+          : input.dbDriver.trim().toLowerCase();
+      if (!isDbScheme(normalized)) {
+        throw new UvpFailure({
+          code: "invalid_request",
+          message: `--db-driver is "${input.dbDriver}", not one of sqlite, mysql, postgres, odbc, oracle, mongodb.`,
+          remediation: {
+            action: "Pass --db-driver with one of: sqlite, mysql, postgres, odbc, oracle, mongodb.",
+          },
+          details: { db_driver: input.dbDriver },
+        });
+      }
+      if (!features.includes("db")) {
+        throw new UvpFailure({
+          code: "invalid_request",
+          message: `--db-driver ${normalized} needs the db feature; the workspace was requested without it.`,
+          remediation: {
+            action: "Add --features db (for example --features db --db-driver mysql).",
+          },
+          details: { db_driver: normalized, features: [...features] },
+        });
+      }
+      dbDriver = normalized;
+    }
 
     const featureProblem = templateFeatureProblem(template, features);
     if (featureProblem !== undefined) {
@@ -897,6 +941,7 @@ export class WorkspaceService {
       name: input.name,
       port: input.port,
       features: features,
+      ...(dbDriver === undefined ? {} : { dbDriver }),
       modules,
       layout: moduleLayout,
       moduleFiles,
@@ -945,6 +990,49 @@ export class WorkspaceService {
     await this.#requireWorkspace(root);
     const buildDir = resolve(input.buildDir ?? join(root, "build"));
 
+    // A workspace that declares a database driver needs that backend compiled
+    // into the libuvcpp it builds against. Check the config header before
+    // configure: a missing switch must be reported as a missing requirement, not
+    // as a compile failure deep inside a generated file.
+    const manifestRead = await readWorkspaceManifest(root);
+    if (manifestRead.state === "unreadable") throw manifestProblemFailure(manifestRead.problem);
+    const buildManifest = manifestOf(manifestRead);
+    if (
+      buildManifest?.features.includes("db") === true &&
+      buildManifest.dbDriver !== undefined &&
+      buildManifest.dbDriver !== "sqlite" &&
+      input.libuvcppPrefix !== undefined
+    ) {
+      const symbol = dbDriverConfigSymbol(buildManifest.dbDriver);
+      let configText = "";
+      try {
+        configText = await readFile(
+          join(input.libuvcppPrefix, "include", "uvcpp", "uvcpp_config.h"),
+          "utf8",
+        );
+      } catch {
+        // No config header: let the build report its own configure failure; the
+        // backend check below only speaks when it can see the header.
+      }
+      if (
+        configText !== "" &&
+        !new RegExp(`#\\s*define\\s+${symbol}\\s+1\\b`, "u").test(configText)
+      ) {
+        throw new UvpFailure({
+          code: "missing_requirement",
+          message:
+            `The workspace declares db_driver ${buildManifest.dbDriver}, which needs ${symbol}=1 in the ` +
+            `installed libuvcpp, but ${input.libuvcppPrefix} was built without it. The build was not started.`,
+          remediation: {
+            action:
+              `Rebuild libuvcpp with -D${dbDriverCmakeOption(buildManifest.dbDriver)}=ON, or point UVCPP_ROOT ` +
+              "at an install that includes that backend. `uvp doctor --features db` reports the missing switch.",
+          },
+          details: { db_driver: buildManifest.dbDriver, missing: symbol },
+        });
+      }
+    }
+
     const outcome = await this.client.build({
       workspacePath: root,
       buildDir,
@@ -990,6 +1078,30 @@ export class WorkspaceService {
     // manifest's `binary` and `name` are names and still resolve under the build
     // directory.
     const binaryPath = resolve(buildDir, binaryName);
+
+    // A workspace that declares a database driver must be given a matching URL:
+    // an unset URL on a MySQL workspace would otherwise fall back to SQLite, and
+    // a postgres:// URL would be handed to the other driver. Both are refused
+    // before anything is spawned, with both driver names in the message.
+    if (manifest?.dbDriver !== undefined) {
+      const declaredUrl = input.env["UVP_DATABASE_URL"] ?? process.env.UVP_DATABASE_URL;
+      const selection = checkDeclaredDbDriver(manifest.dbDriver, declaredUrl);
+      if (!selection.ok) {
+        throw new UvpFailure({
+          code: "invalid_request",
+          message: `${selection.message} The service was not started.`,
+          remediation: {
+            action:
+              "Set UVP_DATABASE_URL to a connection string for the declared driver, or regenerate the " +
+              "workspace with the matching --db-driver.",
+          },
+          details: {
+            declared_driver: manifest.dbDriver,
+            url_driver: selection.scheme ?? null,
+          },
+        });
+      }
+    }
 
     // A database workspace needs its client library at run time: libuvcpp's
     // release builds load MySQL/PostgreSQL/ODBC/Oracle drivers with dlopen, and

@@ -284,6 +284,7 @@ export const createWorkspace = async (
   features: readonly string[] = [],
   modules?: readonly string[],
   layout?: "single" | "split",
+  extraInitArgs: readonly string[] = [],
 ): Promise<Workspace> => {
   const root = join(scratch(), `${template}-${String((made += 1))}`);
   const init = await runCli([
@@ -304,6 +305,7 @@ export const createWorkspace = async (
     // preserves on purpose.
     ...(modules === undefined ? [] : ["--modules", modules.join(",")]),
     ...(layout === undefined ? [] : ["--module-layout", layout]),
+    ...extraInitArgs,
     "--json",
   ]);
   if (init.exit !== 0) {
