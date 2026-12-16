@@ -13,17 +13,17 @@
       {
         "vendor": "uvp",
         "name": "scripts/sbom.mjs",
-        "version": "0.10.1"
+        "version": "0.10.2"
       }
     ],
     "component": {
-      "bom-ref": "uvp-agents@0.10.1",
+      "bom-ref": "uvp-agents@0.10.2",
       "type": "library",
       "name": "uvp-agents",
-      "version": "0.10.1",
+      "version": "0.10.2",
       "scope": "required",
       "description": "Build, run, and verify libuvcpp-powered C++ web services from your terminal or agent with one CLI and MCP server.",
-      "purl": "pkg:npm/uvp-agents@0.10.1",
+      "purl": "pkg:npm/uvp-agents@0.10.2",
       "properties": [],
       "externalReferences": [
         {
@@ -58,7 +58,7 @@
       },
       {
         "name": "uvp:lockfile-sha512",
-        "value": "4a8a398e5ff95e1ddc5d1151f21817a82fc26de916eed3587397177365f033418ebcac06db7123b33d9bec762b6f65f846595ecbf2892f89e628fc7ba1351b8a"
+        "value": "aa952dd033b63fba3b4208f0a6c798c82a87db20e20cc23b66f0394947661194b42c1acfc3961a9afa3feae1713d6b930035a8b3468308b7b2a17edf917cccc4"
       },
       {
         "name": "uvp:closure",
@@ -182,7 +182,7 @@
   ],
   "dependencies": [
     {
-      "ref": "uvp-agents@0.10.1",
+      "ref": "uvp-agents@0.10.2",
       "dependsOn": [
         "@modelcontextprotocol/server@2.4.0",
         "canonicalize@5.1.0",
@@ -211,5 +211,5 @@
       "dependsOn": []
     }
   ],
-  "serialNumber": "urn:uuid:0375471d-66ab-5873-9e02-a8705c618f38"
+  "serialNumber": "urn:uuid:efe97b58-787b-5f39-8647-0d205f554cef"
 }
