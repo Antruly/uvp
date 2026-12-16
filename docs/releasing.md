@@ -20,8 +20,10 @@ dispatched and the workflow half of the path below is still unobserved — see
 
 ## Version policy {#version-policy}
 
-`release-please-config.json` uses `versioning: "default"`, not `always-bump-minor`. The
-version number describes the kind of change, not how many commits accumulated:
+`release-please-config.json` currently uses `versioning: "always-bump-patch"`: until
+further notice every version increment is a third-digit patch (`0.10.1` → `0.10.2`)
+and releases are paused (release PRs are not merged and tags are not pushed). The
+table below records the historical policy the release gate was built for:
 
 | Bump                        | Required evidence                                                 | Examples                                                 |
 | --------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------- |
