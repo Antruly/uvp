@@ -256,7 +256,11 @@ describe("the capability matrix matches the generator", () => {
   it("fails when a Skipped row loses its prerequisite", () => {
     const doc = cloneMatrix();
     const row = doc.platforms?.find((p) => p.name === "windows-x64");
-    if (row !== undefined) delete row.prerequisite;
+    if (row !== undefined) {
+      row.status = "Skipped";
+      delete row.evidence;
+      delete row.prerequisite;
+    }
     expect(validateMatrix(doc).join("\n")).toContain("must name the missing prerequisite");
   });
 

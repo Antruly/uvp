@@ -428,8 +428,12 @@
     },
     {
       "name": "windows-x64",
-      "status": "Skipped",
-      "prerequisite": "no Windows/MSVC host on this machine; CI Windows run 39015162211 predates the new templates/modules"
+      "status": "Observed",
+      "evidence": {
+        "kind": "ci",
+        "url": "https://github.com/Antruly/uvp/actions/runs/49710339450/job/153129533264",
+        "result": "Windows MSVC toolchain (default) 48 passed / 26 skipped; Windows MSVC toolchain (ninja) success; Windows source gates success (run 49710339450, head 04bc90c)"
+      }
     },
     {
       "name": "macos",
@@ -452,8 +456,12 @@
       },
       "windows": {
         "name": "windows-x64",
-        "status": "Skipped",
-        "prerequisite": "no Windows host on this machine"
+        "status": "Observed",
+        "evidence": {
+          "kind": "ci",
+          "url": "https://github.com/Antruly/uvp/actions/runs/49710339450/job/153129533264",
+          "result": "8 templates configured, built and run with MSVC in default and ninja routes (48 passed / 26 skipped on Windows default route, run 49710339450)"
+        }
       }
     },
     {
@@ -470,8 +478,12 @@
       },
       "windows": {
         "name": "windows-x64",
-        "status": "Skipped",
-        "prerequisite": "no Windows host on this machine"
+        "status": "Observed",
+        "evidence": {
+          "kind": "ci",
+          "url": "https://github.com/Antruly/uvp/actions/runs/49710339450/job/153129533264",
+          "result": "websocket-echo and websocket-test complete upgrade and echo a frame on Windows (default and ninja routes, run 49710339450)"
+        }
       }
     },
     {
@@ -489,7 +501,7 @@
       "windows": {
         "name": "windows-x64",
         "status": "Skipped",
-        "prerequisite": "no Windows host on this machine"
+        "prerequisite": "libuvcpp 1.7.0 release archive does not report UVCPP_WEB_CLIENT_ENABLE; httpFetch.test.ts skips by name on Windows (observed on local Linux)"
       }
     },
     {
@@ -507,7 +519,7 @@
       "windows": {
         "name": "windows-x64",
         "status": "Skipped",
-        "prerequisite": "no Windows host on this machine"
+        "prerequisite": "libuvcpp 1.7.0 release archive does not report both UVCPP_WEB_WS_ENABLE and UVCPP_WEBAPP_ENABLE; wsProbe.test.ts skips by name on Windows (observed on local Linux)"
       }
     },
     {
@@ -525,7 +537,7 @@
       "windows": {
         "name": "windows-x64",
         "status": "Skipped",
-        "prerequisite": "no Windows host on this machine"
+        "prerequisite": "libuvcpp 1.7.0 release archive does not ship net/uvcpp_socks5_server.h; socks5Proxy.test.ts skips by name on Windows (observed on local Linux)"
       }
     },
     {
@@ -543,7 +555,7 @@
       "windows": {
         "name": "windows-x64",
         "status": "Skipped",
-        "prerequisite": "no Windows host on this machine"
+        "prerequisite": "libuvcpp 1.7.0 release archive does not ship net/uvcpp_http_proxy_server.h; httpProxy.test.ts skips by name on Windows (observed on local Linux)"
       }
     },
     {
@@ -560,8 +572,12 @@
       },
       "windows": {
         "name": "windows-x64",
-        "status": "Skipped",
-        "prerequisite": "no Windows host on this machine"
+        "status": "Observed",
+        "evidence": {
+          "kind": "ci",
+          "url": "https://github.com/Antruly/uvp/actions/runs/49710339450/job/153129533264",
+          "result": "echoes one TCP payload and one UDP datagram on Windows (run 49710339450; default and ninja routes)"
+        }
       }
     },
     {
@@ -574,7 +590,7 @@
       "windows": {
         "name": "windows-x64",
         "status": "Skipped",
-        "prerequisite": "redis-server binary not installed on this host (docker Redis is not a local binary)"
+        "prerequisite": "windows-latest runner has no redis-server binary; redisCache.test.ts skips by name (observed on local Linux)"
       }
     },
     {
@@ -592,7 +608,7 @@
       "windows": {
         "name": "windows-x64",
         "status": "Skipped",
-        "prerequisite": "no Windows host on this machine"
+        "prerequisite": "libuvcpp 1.7.0 release archive does not ship orm/uvcpp_orm_model.h; ormCrud.test.ts skips by name on Windows (observed on local Linux with libuvcpp 1.15.x)"
       }
     },
     {
@@ -609,8 +625,12 @@
       },
       "windows": {
         "name": "windows-x64",
-        "status": "Skipped",
-        "prerequisite": "no Windows host on this machine"
+        "status": "Observed",
+        "evidence": {
+          "kind": "ci",
+          "url": "https://github.com/Antruly/uvp/actions/runs/49710339450/job/153129533264",
+          "result": "gzip response compression passes on Windows (run 49710339450; default and ninja routes)"
+        }
       }
     },
     {
@@ -627,8 +647,12 @@
       },
       "windows": {
         "name": "windows-x64",
-        "status": "Skipped",
-        "prerequisite": "no Windows host on this machine"
+        "status": "Observed",
+        "evidence": {
+          "kind": "ci",
+          "url": "https://github.com/Antruly/uvp/actions/runs/49710339450/job/153129533264",
+          "result": "capi-service answers GET /hello through the C ABI on Windows (run 49710339450; default and ninja routes)"
+        }
       }
     },
     {
@@ -645,8 +669,12 @@
       },
       "windows": {
         "name": "windows-x64",
-        "status": "Skipped",
-        "prerequisite": "no Windows host on this machine; MySQL/PG observed on Linux, SQLite zero-dependency, ODBC/Oracle/MongoDB named skips"
+        "status": "Observed",
+        "evidence": {
+          "kind": "ci",
+          "url": "https://github.com/Antruly/uvp/actions/runs/49710339450/job/153129533264",
+          "result": "database.test.ts 4 passed on Windows (SQLite store + restart persistence); databaseDialects.test.ts 1 passed / 3 named skips (MySQL/PG services unavailable on Windows runner, ODBC DSN unset, Oracle backend absent); run 49710339450"
+        }
       }
     }
   ]
